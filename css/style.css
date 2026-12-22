@@ -27,9 +27,9 @@ input.num{width:96px;text-align:center;font-weight:700}
 /* Accueil */
 .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px;margin-bottom:16px}
 .top h1{margin:0}.top nav{display:flex;gap:8px}.row>button:not(.grow),.top nav button{flex:none}.top nav button{background:var(--field);font-size:15px;padding:8px 12px}
-.game{isolation:isolate;display:flex;width:100%;min-height:148px;border-radius:0;text-align:left;align-items:center;gap:12px;padding:16px;background:var(--bg);color:var(--ink);overflow:hidden}
-.game b{display:block;font-size:32px;line-height:1.05;font-weight:800;overflow-wrap:anywhere}.game small{font-size:15px;font-weight:500;display:block;margin-top:6px}
-.art{flex:none;width:150px;height:116px;position:relative}
+.game{isolation:isolate;display:flex;width:100%;min-height:112px;border-radius:0;text-align:left;align-items:center;gap:8px;padding:6px 16px;background:var(--bg);color:var(--ink);overflow:hidden}
+.game b{display:block;font-size:28px;line-height:1.05;font-weight:800;overflow-wrap:anywhere}.game small{font-size:15px;font-weight:500;display:block;margin-top:6px}
+.art{flex:none;width:150px;height:116px;position:relative;transform:scale(.8);transform-origin:100% 50%;margin:-10px 0 -10px -28px}
 .art i{position:absolute;left:49px;top:14px;width:52px;height:78px;border-radius:9px;border:3px solid #fff;display:grid;place-items:center;font:800 27px/1 ui-rounded,system-ui,sans-serif;transform-origin:50% 120%;box-shadow:0 2px 6px #0004}
 .art i:nth-child(1){transform:translateX(-10px) rotate(-26deg)}.art i:nth-child(3){transform:translateX(10px) rotate(26deg)}.art i:nth-child(2){z-index:1;top:6px}
 .resume{display:flex;width:100%;text-align:left;align-items:center;gap:12px;margin-bottom:8px;background:var(--field)}
@@ -77,7 +77,7 @@ th:first-child{text-align:left;padding-left:0}th button{padding:0 12px;min-heigh
 .grille th,.grille td{border-top:1px solid var(--line);padding:3px;text-align:center}
 .grille thead th{border:0;padding:6px 4px}.grille .tour{background:var(--ptxt);color:var(--panel);border-radius:10px}
 .grille th:first-child{position:sticky;left:0;background:var(--panel);text-align:left;font-size:15px;padding-right:8px;z-index:1}
-.grille td button{width:100%;min-width:52px;min-height:44px;padding:2px;background:var(--field);font-weight:500}
+.grille td button{width:100%;min-width:46px;min-height:44px;padding:2px;background:var(--field);font-weight:500}
 .grille .plein{font-weight:800;background:light-dark(#c9ebfb,#1d5570)}.grille .barre{color:var(--soft)}
 .grille button:disabled{opacity:.35}
 .calc td,.calc th{font-size:15px;font-weight:700;height:38px}
@@ -87,3 +87,6 @@ th:first-child{text-align:left;padding-left:0}th button{padding:0 12px;min-heigh
 .valeurs{display:grid;grid-template-columns:repeat(auto-fit,minmax(50px,1fr));gap:7px;margin:14px 0}
 .valeurs button{background:var(--field);min-height:50px;padding:2px;font-size:20px}.valeurs button[aria-pressed=true]{background:var(--ptxt);color:var(--panel)}
 .feuillet .quiet{padding:8px 6px}
+.feuillet.haut{bottom:auto;top:0;border-radius:0 0 22px 22px;padding:calc(18px + env(safe-area-inset-top)) 16px 18px}
+.part{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:7px;vertical-align:-2px}
+.rapide{display:flex;flex-wrap:wrap;gap:8px}.rapide button{flex:1 1 40%;min-height:60px;font-size:19px;background:var(--field);overflow-wrap:anywhere}

@@ -24,8 +24,9 @@ function bilan(p) {
   const d = jeu(p.jeu), ctx = contexte(p), pts = p.manches.map(r => d.points(ctx, r));
   const totaux = p.joueurs.map((_, i) => pts.reduce((t, l) => t + l[i], 0));
   const bas = d.gagnant(p.params) === 'bas', mieux = bas ? Math.min(...totaux) : Math.max(...totaux);
-  return { d, ctx, pts, totaux, bas, mieux, gagnants: p.joueurs.filter((_, i) => totaux[i] === mieux),
-    tour: d.feuille ? Math.min(...p.manches[0].g.map(g => d.feuille.remplies(g, p.params))) + 1 : p.manches.length + 1,
+  const v = d.vainqueurs?.(ctx, totaux, p.manches);
+  return { d, ctx, pts, totaux, bas, gagnants: p.joueurs.filter((_, i) => v ? v.includes(i) : totaux[i] === mieux),
+    tour: d.feuille ? d.feuille.remplies && Math.min(...p.manches[0].g.map(g => d.feuille.remplies(g, p.params))) + 1 : p.manches.length + 1,
     finie: !!p.close || d.finie(ctx, totaux, p.manches.length, p.manches) };
 }
 const visibles = () => S.parties.filter(p => jeu(p.jeu)).sort((a, b) => b.date - a.date);
@@ -75,7 +76,7 @@ const VUES = {
     <div class="chips">${S.joueurs.map(j => { const k = ui.choisis.indexOf(j.id); return `<button data-a="choisir" data-id="${esc(j.id)}" aria-pressed="${k >= 0}">${pastille(j)}<span class="name">${esc(j.nom)}</span>${k >= 0 ? `<span>${k + 1}</span>` : ''}</button>`; }).join('')}</div>
     ${S.joueurs.length ? '<p class="help">Touche les joueurs dans l’ordre de la table.</p>' : ''}
     <form class="row" data-f="ajouter" style="margin-top:12px"><input id="nouveau" class="grow" maxlength="16" autocomplete="off" autocapitalize="words" placeholder="Nouveau joueur" aria-label="Nom du nouveau joueur"><button class="quiet">Ajouter</button></form></div>
-    <div class="panel">${d.params.map(q => champParam(q)).join('<div style="height:14px"></div>')}</div>
+    ${d.params.length ? `<div class="panel">${d.params.map(q => champParam(q)).join('<div style="height:14px"></div>')}</div>` : ''}
     <p id="err" class="err" role="alert"></p><button class="go" data-a="lancer">Commencer la partie</button>
     ${d.perso ? `<button class="quiet" style="width:100%" data-a="aller" data-h="fiche-${esc(id)}">Modifier ce jeu</button>` : ''}</div>`;
   },
@@ -88,13 +89,13 @@ const VUES = {
     theme(d);
     const noms = b.gagnants.map(j => profil(j).nom), M = d.unite;
     const titre = b.finie && n ? (noms.length > 1 ? 'Égalité : ' + noms.join(', ') : noms[0] + ' gagne !') : `${M[0].toUpperCase() + M.slice(1)} ${n + 1}`;
-    const infos = [d.nom, b.finie ? `${n} ${M}${n > 1 ? 's' : ''}` : lim ? `fin à ${lim} points` : p.params.donnes ? `sur ${p.params.donnes}` : '', d.donneur && !b.finie ? `donneur : ${ctx.noms[n % ctx.n]}` : ''].filter(Boolean).join(' · ');
+    const infos = [d.nom, b.finie ? `${n} ${M}${n > 1 ? 's' : ''}` : lim ? `fin à ${lim} ${d.mesure ?? 'point'}${lim > 1 ? 's' : ''}` : p.params.donnes ? `sur ${p.params.donnes}` : '', d.donneur && !b.finie ? `${d.donneur === true ? 'donneur' : d.donneur} : ${ctx.noms[n % ctx.n]}` : ''].filter(Boolean).join(' · ');
     return `<div class="in">${retour('accueil', 'Accueil')}<h1>${esc(titre)}</h1><p>${esc(infos)}</p>
     <ol id="rank">${totaux.map((t, i) => [t, i]).sort((x, y) => b.bas ? x[0] - y[0] : y[0] - x[0]).map(([t, i]) => { const j = profil(p.joueurs[i]), c = couleur(j.couleur);
       return `<li><span class="tot" style="background:${c}">${f(t)}</span><div><div class="name">${esc(j.nom)}</div>${lim ? `<div class="bar"><i style="background:${c};width:${Math.max(0, Math.min(100, t / lim * 100))}%"></i></div>` : ''}</div><span class="d">${der ? signe(der[i]) : ''}</span></li>`; }).join('')}</ol>
-    ${b.finie ? '<button class="go" data-a="rejouer">Rejouer avec les mêmes joueurs</button>' : `<button class="go" data-a="saisir">${p.brouillon && p.brouillon.k === n ? 'Reprendre la saisie' : `Saisir la ${M} ${n + 1}`}</button>`}
+    ${b.finie ? '<button class="go" data-a="rejouer">Rejouer avec les mêmes joueurs</button>' : d.rapide ? `<div class="panel"><h2>${esc(d.champs(ctx)[0].nom)}</h2><div class="rapide">${ctx.noms.map((x, i) => `<button data-a="rapide" data-n="${i}" style="background:${couleur(profil(p.joueurs[i]).couleur)};color:#1e1a38">${esc(x)}</button>`).join('')}${d.champs(ctx)[0].nul ? `<button data-a="rapide" data-n="-1">${esc(d.champs(ctx)[0].nul)}</button>` : ''}</div></div>` : `<button class="go" data-a="saisir">${p.brouillon && p.brouillon.k === n ? 'Reprendre la saisie' : `Saisir la ${M} ${n + 1}`}</button>`}
     ${n ? `<div class="panel"><h2>Détail des ${M}s</h2><p class="small">Touche un numéro pour corriger.</p><div class="scroll"><table><thead><tr><th></th>${ctx.noms.map(x => `<th scope="col">${esc(x)}</th>`).join('')}</tr></thead><tbody>
-    ${p.manches.map((r, k) => `<tr><th scope="row"><button data-a="corriger" data-k="${k}" aria-label="Corriger la ${M} ${k + 1}">${k + 1}</button></th>${b.pts[k].map((v, i) => { const m = d.marque?.(ctx, r, i); return `<td${m ? ' class="x2"' : ''}>${f(v)}${m ? ` (${m})` : ''}</td>`; }).join('')}</tr>${d.texte ? `<tr class="note"><td colspan="${ctx.n + 1}">${esc(d.texte(ctx, r))}</td></tr>` : ''}`).join('')}</tbody></table></div></div>` : ''}
+    ${p.manches.map((r, k) => `<tr><th scope="row"><button data-a="corriger" data-k="${k}" aria-label="Corriger la ${M} ${k + 1}">${k + 1}</button></th>${b.pts[k].map((v, i) => { const m = d.marque?.(ctx, r, i); return `<td${m ? ' class="x2"' : ''}>${f(v)}${m ? ` (${m})` : ''}</td>`; }).join('')}</tr>${d.texte?.(ctx, r) ? `<tr class="note"><td colspan="${ctx.n + 1}">${esc(d.texte(ctx, r))}</td></tr>` : ''}`).join('')}</tbody></table></div></div>` : ''}
     <div class="row">${p.close ? '<button class="quiet grow" data-a="rouvrir">Reprendre la partie</button>' : !b.finie && n ? '<button class="quiet grow" data-a="clore">Terminer la partie</button>' : ''}${confirmer('supprimerPartie', 'Supprimer')}</div></div>`;
   },
 
@@ -153,29 +154,29 @@ const de = n => `<svg viewBox="0 0 30 30" width="100%">${POINTS[n].map(k => `<ci
 function vueFeuille(p) {
   const b = bilan(p), { d, ctx, totaux } = b, F = d.feuille, G = p.manches[0].g, cs = F.cases(p.params);
   theme(d);
-  const faites = G.map(g => F.remplies(g, p.params)), tour = b.finie ? -1 : faites.indexOf(Math.min(...faites));
+  const faites = F.remplies && G.map(g => F.remplies(g, p.params)), tour = b.finie || !faites ? -1 : faites.indexOf(Math.min(...faites));
   const noms = b.gagnants.map(j => profil(j).nom);
-  const titre = !b.finie ? ctx.noms[tour] + ' joue' : ctx.n === 1 ? `${f(totaux[0])} points` : noms.length > 1 ? 'Égalité : ' + noms.join(', ') : noms[0] + ' gagne !';
-  const lignes = cs.map(c => `<tr><th scope="row">${esc(c.nom)}</th>${G.map((g, i) => { const v = g[c.id], ok = !c.si || c.si(g);
-      return `<td><button data-a="ouvrirCase" data-n="${i}" data-c="${c.id}" class="${v == null ? '' : v ? 'plein' : 'barre'}"${ok ? '' : ' disabled'} aria-label="${esc(c.nom)}, ${esc(ctx.noms[i])} : ${v == null ? 'vide' : v || 'barré'}">${v == null || !ok ? '' : v === 0 ? '×' : c.montre ? c.montre(v) : v}</button></td>`; }).join('')}</tr>`
+  const titre = !b.finie ? (faites ? ctx.noms[tour] + ' joue' : d.nom) : ctx.n === 1 ? `${f(totaux[0])} points` : noms.length > 1 ? 'Égalité : ' + noms.join(', ') : noms[0] + ' gagne !';
+  const lignes = cs.map(c => `<tr><th scope="row">${c.couleur ? `<i class="part" style="background:${c.couleur}"></i>` : ''}${esc(c.nom)}</th>${G.map((g, i) => { const v = g[c.id], ok = !c.si || c.si(g);
+      return `<td><button data-a="${c.bascule ? 'basculer' : 'ouvrirCase'}"${c.bascule ? ` aria-pressed="${!!v}"${v && ok && c.couleur ? ` style="background:${c.couleur};color:#1e1a38"` : ''}` : ''} data-n="${i}" data-c="${c.id}" class="${v == null ? '' : v ? 'plein' : 'barre'}"${ok ? '' : ' disabled'} aria-label="${esc(c.nom)}, ${esc(ctx.noms[i])} : ${v == null ? 'vide' : c.bascule ? 'oui' : v || (c.nombre ? 0 : 'barré')}">${v == null || !ok ? '' : c.bascule ? '✓' : c.nombre ? f(v) : v === 0 ? '×' : c.montre ? c.montre(v) : v}</button></td>`; }).join('')}</tr>`
     + (F.calculs[c.id] ? `<tr class="calc"><th scope="row">${esc(F.calculs[c.id].nom)}</th>${G.map(g => `<td>${F.calculs[c.id].valeur(g)}</td>`).join('')}</tr>` : '')).join('');
   let choix = '';
   if (ui.case) {
     const { i, id } = ui.case, c = cs.find(x => x.id === id), v = G[i][id], bt = x => `<button data-a="remplir" data-v="${x}" aria-pressed="${v === x}">${c.montre ? c.montre(x) : x}</button>`;
-    choix = `<div class="voile" data-a="fermerCase"></div><div class="feuillet" role="dialog" aria-modal="true" aria-label="${esc(c.nom)}"><h2>${esc(c.nom)} · ${esc(ctx.noms[i])}</h2><p class="small">${esc(c.aide)}</p>
-    <div class="valeurs">${c.valeurs.map(bt).join('')}</div>
-    <div class="row">${c.facultatif ? '' : '<button class="quiet grow" data-a="remplir" data-v="0">Barrer (0)</button>'}${v != null ? '<button class="quiet grow" data-a="remplir" data-v="">Vider</button>' : ''}<button class="quiet grow" data-a="fermerCase">Annuler</button></div></div>`;
+    choix = `<div class="voile" data-a="fermerCase"></div><div class="feuillet${c.nombre ? ' haut' : ''}" role="dialog" aria-modal="true" aria-label="${esc(c.nom)}"><h2>${esc(c.nom)} · ${esc(ctx.noms[i])}</h2><p class="small">${esc(c.aide)}</p>
+    ${c.nombre ? `<form class="row" data-f="montant" style="margin:14px 0"><input id="montant" class="grow" inputmode="numeric" autocomplete="off" aria-label="${esc(c.nom)}" value="${v ?? ''}"><button class="btn" style="background:var(--go);color:var(--gotxt)">Valider</button></form><p id="err" class="err" role="alert"></p>` : `<div class="valeurs">${c.valeurs.map(bt).join('')}</div>`}
+    <div class="row">${c.facultatif || c.nombre ? '' : '<button class="quiet grow" data-a="remplir" data-v="0">Barrer (0)</button>'}${v != null ? '<button class="quiet grow" data-a="remplir" data-v="">Vider</button>' : ''}<button class="quiet grow" data-a="fermerCase">Annuler</button></div></div>`;
   }
-  return `<div class="in">${retour('accueil', 'Accueil')}<h1>${esc(titre)}</h1><p>${esc(d.nom)} · ${b.finie ? 'partie terminée' : `tour ${b.tour} sur ${F.total}`}</p>
+  return `<div class="in">${retour('accueil', 'Accueil')}<h1>${esc(titre)}</h1><p>${b.finie || faites ? esc(d.nom) + ' · ' : ''}${b.finie ? 'partie terminée' : !faites ? esc(F.consigne) : `tour ${b.tour} sur ${F.total}`}</p>
   ${b.finie ? '<button class="go" data-a="rejouer">Rejouer avec les mêmes joueurs</button>' : ''}
   <div class="panel grille"><div class="scroll"><table><thead><tr><th></th>${ctx.noms.map((x, i) => `<th scope="col"${i === tour ? ' class="tour"' : ''}>${esc(x)}</th>`).join('')}</tr></thead><tbody>${lignes}
-  <tr class="total"><th scope="row">Total</th>${totaux.map((t, i) => `<td><span style="background:${couleur(profil(p.joueurs[i]).couleur)}">${f(t)}</span></td>`).join('')}</tr></tbody></table></div></div>
-  <div class="row">${p.close ? '<button class="quiet grow" data-a="rouvrir">Reprendre la partie</button>' : !b.finie && faites.some(Boolean) ? '<button class="quiet grow" data-a="clore">Terminer la partie</button>' : ''}${confirmer('supprimerPartie', 'Supprimer')}</div></div>${choix}`;
+  <tr class="total"><th scope="row">Total</th>${totaux.map((t, i) => `<td><span style="background:${couleur(profil(p.joueurs[i]).couleur)}">${f(t)}${faites || !F.total ? '' : '/' + F.total}</span></td>`).join('')}</tr></tbody></table></div></div>
+  <div class="row">${p.close ? '<button class="quiet grow" data-a="rouvrir">Reprendre la partie</button>' : !b.finie && G.some(g => Object.keys(g).length) ? '<button class="quiet grow" data-a="clore">Terminer la partie</button>' : ''}${confirmer('supprimerPartie', 'Supprimer')}</div></div>${choix}`;
 }
 
 function ligne(p) {
   const b = bilan(p), n = p.manches.length, noms = b.gagnants.map(j => profil(j).nom).join(', ');
-  return `<button class="resume" data-a="aller" data-h="partie-${esc(p.id)}"><span class="bar1" style="--bg:${b.d.theme.bg}"></span><span class="grow"><span class="name">${esc(b.d.nom)} · ${b.finie && n ? esc(noms) + (b.gagnants.length > 1 ? ' à égalité' : ' gagne') : b.d.unite + ' ' + b.tour}</span><span class="small name" style="display:block;font-weight:500">${esc(b.ctx.noms.join(', '))}<br>${date(p.date)}</span></span><span aria-hidden="true">›</span></button>`;
+  return `<button class="resume" data-a="aller" data-h="partie-${esc(p.id)}"><span class="bar1" style="--bg:${b.d.theme.bg}"></span><span class="grow"><span class="name">${esc(b.d.nom)} · ${b.finie && n ? esc(noms) + (b.gagnants.length > 1 ? ' à égalité' : ' gagne') : b.tour ? b.d.unite + ' ' + b.tour : 'en cours'}</span><span class="small name" style="display:block;font-weight:500">${esc(b.ctx.noms.join(', '))}<br>${date(p.date)}</span></span><span aria-hidden="true">›</span></button>`;
 }
 // Bouton à deux temps : le premier appui demande confirmation.
 const confirmer = (a, t, id = '') => `<button class="quiet${id ? '' : ' grow'}" data-a="${a}" data-sur="${t}" data-id="${esc(id)}">${t}</button>`;
@@ -189,7 +190,7 @@ function champParam(q) {
 
 function champSaisie(c, p, b, { noms }) {
   const v = b.r[c.id], aide = c.aide ? `<p class="help">${esc(c.aide)}</p>` : '';
-  if (c.type === 'joueur') return `<fieldset><legend>${esc(c.nom)}</legend><div class="chips">${noms.map((x, i) => `<button data-a="valeur" data-c="${c.id}" data-n="${i}" aria-pressed="${v === i}"><span class="name">${esc(x)}</span></button>`).join('')}</div>${aide}</fieldset>`;
+  if (c.type === 'joueur') return `<fieldset><legend>${esc(c.nom)}</legend><div class="chips">${noms.map((x, i) => `<button data-a="valeur" data-c="${c.id}" data-n="${i}" aria-pressed="${v === i}"><span class="name">${esc(x)}</span></button>`).join('')}${c.nul ? `<button data-a="valeur" data-c="${c.id}" data-n="-1" aria-pressed="${v === -1}">${esc(c.nul)}</button>` : ''}</div>${aide}</fieldset>`;
   if (c.type === 'choix') return `<fieldset><legend>${esc(c.nom)}</legend><div class="chips">${c.options.map(([o, t]) => `<button data-a="valeur" data-c="${c.id}" data-v="${o}" aria-pressed="${v === o}">${esc(t)}</button>`).join('')}</div>${aide}</fieldset>`;
   if (c.type === 'nombre') return `<div class="row"><label class="grow" for="c-${c.id}"><strong>${esc(c.nom)}</strong></label><input id="c-${c.id}" class="num" data-i="nombre" data-c="${c.id}" inputmode="${c.demi ? 'decimal' : 'numeric'}" value="${v == null ? '' : f(v)}"></div>${aide}`;
   // type « points » : un total par joueur
@@ -257,8 +258,10 @@ const ACTIONS = {
     const { params, choisis } = ui; ui = {};
     demarrer(d, params, choisis.map(i => ({ ...S.joueurs.find(j => j.id === i) })));
   },
+  rapide({ n }) { const p = courante(); p.manches.push({ gagne: Number(n) }); maj(); },
   saisir() { const p = courante(), n = p.manches.length; p.brouillon?.k === n ? aller('saisie-' + p.id) : brouillon(p, n); },
-  ouvrirCase({ n, c }) { ui.case = { i: Number(n), id: c }; afficher(); app.querySelector('.feuillet button').focus({ preventScroll: true }); },
+  ouvrirCase({ n, c }) { ui.case = { i: Number(n), id: c }; afficher(); (app.querySelector('#montant') ?? app.querySelector('.feuillet button')).focus({ preventScroll: true }); },
+  basculer({ n, c }) { const g = courante().manches[0].g[n]; if (g[c]) delete g[c]; else g[c] = 1; maj(); },
   fermerCase() { ui = {}; afficher(); },
   remplir({ v }) {
     const { i, id } = ui.case, g = courante().manches[0].g[i];
@@ -337,6 +340,10 @@ app.addEventListener('change', async e => {
 });
 app.addEventListener('submit', e => {
   e.preventDefault();
+  if (e.target.dataset.f === 'montant') {
+    const v = lire($('montant').value);
+    return Number.isInteger(v) && v >= 0 ? ACTIONS.remplir({ v }) : erreur('Indique un nombre entier, 0 ou plus.');
+  }
   const nom = $('nouveau').value.trim(); if (!nom) return;
   if (S.joueurs.some(j => j.nom.toLowerCase() === nom.toLowerCase())) return erreur(`${nom} est déjà dans la liste.`);
   const j = { id: nouvelId(), nom, couleur: COULEURS.find(c => !S.joueurs.some(x => x.couleur === c)) ?? COULEURS[S.joueurs.length % COULEURS.length] };

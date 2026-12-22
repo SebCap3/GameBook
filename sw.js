@@ -1,8 +1,9 @@
 // Garde l'application utilisable sans réseau. Avec du réseau, la dernière version est toujours prise.
 // Le préfixe évite de toucher aux caches des autres applications du même compte GitHub Pages.
-const CACHE = 'gamebook-v2';
+const CACHE = 'gamebook-v3';
 const FICHIERS = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', 'js/app.js', 'js/donnees.js',
-  'js/jeux/index.js', 'js/jeux/skyjo.js', 'js/jeux/uno.js', 'js/jeux/tarot.js', 'js/jeux/yams.js', 'js/jeux/perso.js',
+  'js/jeux/index.js', 'js/jeux/skyjo.js', 'js/jeux/uno.js', 'js/jeux/tarot.js', 'js/jeux/yams.js',
+  'js/jeux/victoires.js', 'js/jeux/bataille-navale.js', 'js/jeux/tic-tac-toe.js', 'js/jeux/monopoly.js', 'js/jeux/trivial-pursuit.js', 'js/jeux/perso.js',
   'icones/icone-180.png', 'icones/icone-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(

@@ -1,6 +1,6 @@
 # GameBook
 
-Compteur de points pour jeux de société : Skyjo, Uno, Tarot, Yams, et les jeux que vous créez dans l'application.
+Compteur de points pour jeux de société : Skyjo, Uno, Tarot, Yams, bataille navale, tic-tac-toe, Monopoly, Trivial Pursuit, et les jeux que vous créez dans l'application.
 Aucun compte ni serveur : les données restent dans le navigateur, et l'application fonctionne hors ligne une fois ouverte.
 
 ## Mise en ligne
@@ -11,6 +11,8 @@ Sur iPhone : ouvrir l'adresse dans Safari, puis Partager → Sur l'écran d'accu
 ## Ajouter un jeu
 
 **Sans code :** bouton « Créer un jeu » sur l'accueil (nom, sens du gagnant, limite de points).
+
+**Où l'on compte juste les victoires :** copier `js/jeux/tic-tac-toe.js`, puis suivre les étapes 2 et 3 ci-dessous.
 
 **Avec des règles particulières :**
 
@@ -30,7 +32,8 @@ Un jeu décrit :
 | `gagnant(params)` | `'bas'` ou `'haut'` |
 | `limite(params)` | Limite affichée en barre, ou 0 |
 | `finie(ctx, totaux, nbManches)` | Vrai quand la partie est terminée |
-| `feuille` | Facultatif : grille de cases à remplir au lieu de manches (voir `yams.js`) |
+| `feuille` | Facultatif : grille de cases à remplir au lieu de manches (voir `yams.js`, `monopoly.js`, `trivial-pursuit.js`) |
+| `vainqueurs` | Facultatif : gagnants quand le total ne suffit pas à les désigner |
 | `marque`, `texte`, `donneur` | Facultatifs : annotation d'un score, résumé de manche, donneur affiché |
 
 `ctx` contient `n` (nombre de joueurs), `noms` et `params`.
@@ -39,4 +42,4 @@ Un jeu décrit :
 
 `node --test`
 
-Uno, Skyjo et Yahtzee sont des marques de leurs propriétaires ; ce projet personnel n'y est pas affilié.
+Uno, Skyjo, Yahtzee, Monopoly et Trivial Pursuit sont des marques de leurs propriétaires ; ce projet personnel n'y est pas affilié.
