@@ -1,0 +1,41 @@
+# GameBook
+
+Compteur de points pour jeux de société : Skyjo, Uno, Tarot, et les jeux que vous créez dans l'application.
+Aucun compte ni serveur : les données restent dans le navigateur, et l'application fonctionne hors ligne une fois ouverte.
+
+## Mise en ligne
+
+Settings → Pages → *Deploy from a branch* → `main`, dossier `/ (root)`.
+Sur iPhone : ouvrir l'adresse dans Safari, puis Partager → Sur l'écran d'accueil.
+
+## Ajouter un jeu
+
+**Sans code :** bouton « Créer un jeu » sur l'accueil (nom, sens du gagnant, limite de points).
+
+**Avec des règles particulières :**
+
+1. Copier `js/jeux/skyjo.js` sous un nouveau nom et l'adapter.
+2. L'importer et l'ajouter à la liste dans `js/jeux/index.js`.
+3. Ajouter le fichier à la liste `FICHIERS` de `sw.js` et changer le numéro de `CACHE`.
+
+Un jeu décrit :
+
+| Propriété | Rôle |
+|---|---|
+| `id`, `nom`, `resume`, `min`, `max`, `unite` | Identité et nombre de joueurs. Ne plus changer `id` ensuite. |
+| `theme`, `art` | Couleurs de l'écran et les trois cartes de l'accueil |
+| `params` | Réglages avant la partie : `nombre`, `ouinon` ou `choix` |
+| `champs(ctx, manche)` | Ce qu'on saisit : `joueur`, `points`, `choix` ou `nombre` |
+| `points(ctx, manche)` | Points de chaque joueur pour la manche |
+| `gagnant(params)` | `'bas'` ou `'haut'` |
+| `limite(params)` | Limite affichée en barre, ou 0 |
+| `finie(ctx, totaux, nbManches)` | Vrai quand la partie est terminée |
+| `marque`, `texte`, `donneur` | Facultatifs : annotation d'un score, résumé de manche, donneur affiché |
+
+`ctx` contient `n` (nombre de joueurs), `noms` et `params`.
+
+## Tests
+
+`node --test`
+
+Uno et Skyjo sont des marques de leurs propriétaires ; ce projet personnel n'y est pas affilié.
