@@ -6,6 +6,9 @@ import uno from '../js/jeux/uno.js';
 import tarot, { valeur } from '../js/jeux/tarot.js';
 import yams, { cases } from '../js/jeux/yams.js';
 import ttt from '../js/jeux/tic-tac-toe.js';
+import echecs from '../js/jeux/echecs.js';
+import dames from '../js/jeux/dames.js';
+import dominos from '../js/jeux/dominos.js';
 import monopoly from '../js/jeux/monopoly.js';
 import trivial from '../js/jeux/trivial-pursuit.js';
 import { JEUX, CATEGORIES } from '../js/jeux/index.js';
@@ -84,4 +87,19 @@ test('Hors ligne : tous les fichiers sont dans sw.js, identifiants uniques', () 
 });
 test('Chaque jeu a une rubrique connue', () => {
   for (const j of JEUX) assert.ok(CATEGORIES.some(([c]) => c === j.categorie), j.id);
+});
+test('Échecs et dames : parties nulles', () => {
+  for (const j of [echecs, dames]) {
+    assert.deepEqual(j.points({ n: 2, params: { demi: true } }, { gagne: -1 }), [0.5, 0.5]);
+    assert.deepEqual(j.points({ n: 2, params: { demi: false } }, { gagne: -1 }), [0, 0]);
+    assert.deepEqual(j.points({ n: 2, params: { demi: true } }, { gagne: 0 }), [1, 0]);
+  }
+});
+test('Dominos : manche gagnée, jeu bloqué, variante', () => {
+  const g = { params: { mode: 'gagnant' } }, c = { params: { mode: 'chacun' } };
+  assert.deepEqual(dominos.points(g, { fin: 'pose', gagne: 1, pts: [12, null, 7] }), [0, 19, 0]);
+  assert.deepEqual(dominos.points(g, { fin: 'bloque', pts: [12, 4, 7] }), [0, 11, 0]); // (12−4)+(7−4)
+  assert.deepEqual(dominos.points(g, { fin: 'bloque', pts: [4, 4, 7] }), [0, 0, 0]);
+  assert.deepEqual(dominos.points(c, { fin: 'pose', gagne: 1, pts: [12, null, 7] }), [12, 0, 7]);
+  assert.deepEqual(dominos.points(c, { fin: 'bloque', gagne: 1, pts: [12, 4, 7] }), [12, 4, 7]);
 });

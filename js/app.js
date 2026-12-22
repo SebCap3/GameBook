@@ -61,7 +61,7 @@ const VUES = {
     const cours = visibles().filter(p => !bilan(p).finie);
     return `<div class="home"><div class="in"><div class="top"><h1>GameBook</h1><nav><button data-a="aller" data-h="joueurs">Joueurs</button><button data-a="aller" data-h="historique">Historique</button></nav></div>
     ${cours.length ? `<h2>Parties en cours</h2>${cours.map(ligne).join('')}<div style="height:14px"></div>` : ''}</div>
-    ${CATEGORIES.map(([c, titre]) => { const l = jeux().filter(d => !d.cache && d.categorie === c).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')); return l.length ? `<h2 class="cat">${titre}</h2>` + l.map(d => `<button class="game" data-a="aller" data-h="jeu-${esc(d.id)}" style="--bg:${d.theme.bg};--ink:${d.theme.ink}"><span class="grow"><b>${esc(d.nom)}</b><small>${esc(d.resume)}</small></span><span class="art" aria-hidden="true">${d.art.map(([t, b, c]) => `<i${typeof t === 'number' ? ' class="de"' : ''} style="background:${b};color:${c}">${typeof t === 'number' ? de(t) : esc(t)}</i>`).join('')}</span></button>`).join('') : ''; }).join('')}
+    ${CATEGORIES.map(([c, titre]) => { const l = jeux().filter(d => !d.cache && d.categorie === c).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')); return l.length ? `<h2 class="cat">${titre}</h2>` + l.map(d => `<button class="game" data-a="aller" data-h="jeu-${esc(d.id)}" style="--bg:${d.theme.bg};--ink:${d.theme.ink}"><span class="grow"><b>${esc(d.nom)}</b><small>${esc(d.resume)}</small></span><span class="art" aria-hidden="true">${d.art.map(([t, b, c]) => `<i${typeof t === 'number' ? ' class="de"' : ''} style="background:${b};color:${c}">${Array.isArray(t) ? domino(t) : typeof t === 'number' ? de(t) : esc(t)}</i>`).join('')}</span></button>`).join('') : ''; }).join('')}
     <div class="in" style="padding-top:16px"><button class="go" data-a="aller" data-h="fiche-">Créer un jeu</button></div></div>`;
   },
 
@@ -153,7 +153,9 @@ const VUES = {
 
 // Face d'un dé
 const POINTS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-const de = n => `<svg viewBox="0 0 30 30" width="100%">${POINTS[n].map(k => `<circle cx="${6 + k % 3 * 9}" cy="${6 + Math.floor(k / 3) * 9}" r="2.8" fill="currentColor"/>`).join('')}</svg>`;
+const pions = (n, y = 0) => POINTS[n].map(k => `<circle cx="${6 + k % 3 * 9}" cy="${y + 6 + Math.floor(k / 3) * 9}" r="2.8" fill="currentColor"/>`).join('');
+const de = n => `<svg viewBox="0 0 30 30" width="100%">${pions(n)}</svg>`;
+const domino = ([a, b]) => `<svg viewBox="0 0 30 60" height="70">${pions(a)}<path d="M3 30h24" stroke="currentColor" stroke-width="1.5"/>${pions(b, 30)}</svg>`;
 
 // Jeux à feuille de score (Yams) : une colonne par joueur, une ligne par case
 function vueFeuille(p) {

@@ -1,6 +1,6 @@
 # GameBook
 
-Compteur de points pour jeux de société : Skyjo, Uno, Tarot, Yams, bataille navale, tic-tac-toe, Monopoly, Trivial Pursuit, et les jeux que vous créez dans l'application.
+Compteur de points pour jeux de société : Skyjo, Uno, Tarot, Yams, dames, dominos, échecs, bataille navale, tic-tac-toe, Monopoly, Trivial Pursuit, et les jeux que vous créez dans l'application.
 Aucun compte ni serveur : les données restent dans le navigateur, et l'application fonctionne hors ligne une fois ouverte.
 
 ## Mise en ligne
