@@ -111,3 +111,8 @@ test('Statistiques : victoires, solo, mois', () => {
   assert.deepEqual(St.parMois(xs, new Date(2026, 11, 22)).map(m => m.n), [0, 0, 0, 1, 0, 1]);
   assert.match(St.barres([{ nom: 'x', v: -5, txt: '' }, { nom: 'y', v: 5, txt: '' }]), /margin-left:0%;width:50%.*margin-left:50%;width:50%/s);
 });
+test('Tarot : personne ne prend', () => {
+  assert.deepEqual(tarot.points({ n: 4 }, { ...D, preneur: -1, bouts: null, faits: null }), [0, 0, 0, 0]);
+  assert.equal(tarot.champs({ n: 5 }, { preneur: -1 }).length, 1);
+  assert.equal(tarot.champs({ n: 5 }, {}).length, 10);
+});

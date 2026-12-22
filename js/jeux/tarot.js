@@ -4,6 +4,7 @@ const SEUILS = [56, 51, 41, 36];
 const ATOUTS = { 3: [13, 15, 18], 4: [10, 13, 15], 5: [8, 10, 13] };
 const CHELEM = { non: 0, annonce: 400, simple: 200, chute: -200, defense: -200 };
 
+const passee = r => r.preneur === -1; // personne ne prend
 const attaque = r => r.camp === 'defense' ? 91 - r.faits : r.faits;
 const reussi = r => attaque(r) >= SEUILS[r.bouts];
 
@@ -22,10 +23,12 @@ export default {
   params: [{ id: 'donnes', nom: 'Nombre de donnes (0 = sans limite)', type: 'nombre', defaut: 0, min: 0 }],
   gagnant: () => 'haut',
   limite: () => 0,
-  champs: ({ n }) => {
+  champs: ({ n }, r) => {
+    const preneur = { id: 'preneur', type: 'joueur', nom: 'Qui prend ?', nul: 'Personne' };
+    if (passee(r)) return [{ ...preneur, aide: 'Aucun point sur cette donne, et le donneur change.' }];
     const a = ATOUTS[n], poignee = [['0', 'Aucune'], ['20', `Simple (${a[0]})`], ['30', `Double (${a[1]})`], ['40', `Triple (${a[2]})`]];
     return [
-      { id: 'preneur', type: 'joueur', nom: 'Qui prend ?' },
+      preneur,
       ...(n === 5 ? [{ id: 'appele', type: 'joueur', nom: 'Qui est appelé ?', aide: 'Choisis le preneur lui-même s’il joue seul.' }] : []),
       { id: 'contrat', type: 'choix', nom: 'Contrat', options: CONTRATS, defaut: '2' },
       { id: 'bouts', type: 'choix', nom: 'Bouts de l’attaque', options: SEUILS.map((s, i) => [String(i), `${i} (${s} pts)`]), defaut: null },
@@ -38,11 +41,13 @@ export default {
     ];
   },
   points: ({ n }, r) => {
+    if (passee(r)) return Array(n).fill(0);
     const v = valeur(r), seul = n < 5 || r.appele === r.preneur;
     return Array.from({ length: n }, (_, i) =>
       i === r.preneur ? v * (seul ? n - 1 : 2) : n === 5 && i === r.appele ? v : -v);
   },
   texte: ({ noms }, r) => {
+    if (passee(r)) return 'Personne n’a pris';
     const e = Math.ceil(Math.abs(attaque(r) - SEUILS[r.bouts]));
     return `${noms[r.preneur]}, ${CONTRATS.find(c => c[0] === r.contrat)[1].toLowerCase()} ${reussi(r) ? (e ? 'réussie de ' + e : 'juste faite') : 'chutée de ' + e}`;
   },
