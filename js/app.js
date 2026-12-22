@@ -68,12 +68,12 @@ const VUES = {
     if (ui.jeu !== id) {
       const der = S.derniers[id] ?? {};
       ui = { jeu: id, params: Object.fromEntries(d.params.map(q => [q.id, der.params?.[q.id] ?? q.defaut])),
-        choisis: (der.joueurs ?? []).filter(x => S.joueurs.some(j => j.id === x)) };
+        choisis: (der.joueurs ?? []).filter(x => S.joueurs.some(j => j.id === x)).slice(0, d.max) };
     }
-    const nb = d.min === d.max ? d.min : `${d.min} à ${d.max}`;
+    const nb = d.min === d.max ? d.min : `${d.min} à ${d.max}`, complet = ui.choisis.length >= d.max;
     return `<div class="in">${retour('accueil', 'Accueil')}<h1>${esc(d.nom)}</h1><p>${esc(d.resume)}.</p>
-    <div class="panel"><h2>Qui joue ? <span class="small">(${nb} joueurs)</span></h2>
-    <div class="chips">${S.joueurs.map(j => { const k = ui.choisis.indexOf(j.id); return `<button data-a="choisir" data-id="${esc(j.id)}" aria-pressed="${k >= 0}">${pastille(j)}<span class="name">${esc(j.nom)}</span>${k >= 0 ? `<span>${k + 1}</span>` : ''}</button>`; }).join('')}</div>
+    <div class="panel"><h2>Qui joue ? <span class="small">(${nb} joueurs)</span></h2><p class="small" role="status" style="margin-bottom:10px">${ui.choisis.length} choisi${ui.choisis.length > 1 ? 's' : ''} sur ${d.max}${complet ? ' : complet. Touche un joueur choisi pour le retirer.' : ''}</p>
+    <div class="chips">${S.joueurs.map(j => { const k = ui.choisis.indexOf(j.id); return `<button data-a="choisir" data-id="${esc(j.id)}" aria-pressed="${k >= 0}"${complet && k < 0 ? ' disabled' : ''}>${pastille(j)}<span class="name">${esc(j.nom)}</span>${k >= 0 ? `<span>${k + 1}</span>` : ''}</button>`; }).join('')}</div>
     ${S.joueurs.length ? '<p class="help">Touche les joueurs dans l’ordre de la table.</p>' : ''}
     <form class="row" data-f="ajouter" style="margin-top:12px"><input id="nouveau" class="grow" maxlength="16" autocomplete="off" autocapitalize="words" placeholder="Nouveau joueur" aria-label="Nom du nouveau joueur"><button class="quiet">Ajouter</button></form></div>
     ${d.params.length ? `<div class="panel">${d.params.map(q => champParam(q)).join('<div style="height:14px"></div>')}</div>` : ''}
@@ -244,7 +244,7 @@ const maj = () => { garder(); afficher(); };
 // ---------- Actions ----------
 const ACTIONS = {
   aller: b => aller(b.h),
-  choisir({ id }) { const k = ui.choisis.indexOf(id); k < 0 ? ui.choisis.push(id) : ui.choisis.splice(k, 1); afficher(); },
+  choisir({ id }) { const k = ui.choisis.indexOf(id); if (k >= 0) ui.choisis.splice(k, 1); else if (ui.choisis.length < jeu(ui.jeu).max) ui.choisis.push(id); afficher(); },
   param({ q, n }) { const x = jeu(ui.jeu).params.find(y => y.id === q); ui.params[q] = x.type === 'ouinon' ? n === '0' : x.options[n][0]; afficher(); },
   lancer() {
     const d = jeu(ui.jeu), n = ui.choisis.length;
@@ -347,7 +347,7 @@ app.addEventListener('submit', e => {
   const nom = $('nouveau').value.trim(); if (!nom) return;
   if (S.joueurs.some(j => j.nom.toLowerCase() === nom.toLowerCase())) return erreur(`${nom} est déjà dans la liste.`);
   const j = { id: nouvelId(), nom, couleur: COULEURS.find(c => !S.joueurs.some(x => x.couleur === c)) ?? COULEURS[S.joueurs.length % COULEURS.length] };
-  S.joueurs.push(j); ui.choisis?.push(j.id); maj(); $('nouveau').focus();
+  S.joueurs.push(j); if (ui.choisis && ui.choisis.length < jeu(ui.jeu).max) ui.choisis.push(j.id); maj(); $('nouveau').focus();
 });
 addEventListener('keydown', e => { if (e.key === 'Escape' && ui.case) ACTIONS.fermerCase(); });
 addEventListener('hashchange', () => { ui = {}; afficher(true); });

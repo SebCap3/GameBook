@@ -90,3 +90,4 @@ th:first-child{text-align:left;padding-left:0}th button{padding:0 12px;min-heigh
 .feuillet.haut{bottom:auto;top:0;border-radius:0 0 22px 22px;padding:calc(18px + env(safe-area-inset-top)) 16px 18px}
 .part{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:7px;vertical-align:-2px}
 .rapide{display:flex;flex-wrap:wrap;gap:8px}.rapide button{flex:1 1 40%;min-height:60px;font-size:19px;background:var(--field);overflow-wrap:anywhere}
+.chips button:disabled{opacity:.4;cursor:default}
