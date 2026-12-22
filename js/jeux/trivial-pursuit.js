@@ -7,7 +7,7 @@ const parts = g => PARTS.filter(([id]) => g[id]).length;
 const gagne = g => parts(g) === 6 && !!g.finale;
 
 export default {
-  id: 'trivial-pursuit', categorie: 'plateau', nom: 'Trivial Pursuit', resume: 'Six camemberts et la question finale', min: 2, max: 6, unite: 'partie',
+  id: 'trivial-pursuit', categorie: 'plateau', nom: 'Trivial Pursuit', resume: 'Six camemberts et la question finale', min: 2, max: 6, scores: false, unite: 'partie',
   theme: { bg: 'light-dark(#5b2a86,#27103c)', ink: '#fff', go: '#ffdc52', gotxt: '#1e1a38' },
   art: [['?', '#3f8fe0', '#1e1a38'], ['?', '#ffd23f', '#1e1a38'], ['?', '#f58ab8', '#1e1a38']],
   params: [{ id: 'sets', nom: 'Éditions de cartes utilisées', type: 'ensembles', exemple: 'Ex. Édition classique' }],

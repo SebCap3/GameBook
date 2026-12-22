@@ -5,6 +5,7 @@ import skyjo from '../js/jeux/skyjo.js';
 import uno from '../js/jeux/uno.js';
 import tarot, { valeur } from '../js/jeux/tarot.js';
 import yams, { cases } from '../js/jeux/yams.js';
+import * as St from '../js/statistiques.js';
 import ttt from '../js/jeux/tic-tac-toe.js';
 import echecs from '../js/jeux/echecs.js';
 import dames from '../js/jeux/dames.js';
@@ -102,4 +103,11 @@ test('Dominos : manche gagnée, jeu bloqué, variante', () => {
   assert.deepEqual(dominos.points(g, { fin: 'bloque', pts: [4, 4, 7] }), [0, 0, 0]);
   assert.deepEqual(dominos.points(c, { fin: 'pose', gagne: 1, pts: [12, null, 7] }), [12, 0, 7]);
   assert.deepEqual(dominos.points(c, { fin: 'bloque', gagne: 1, pts: [12, 4, 7] }), [12, 4, 7]);
+});
+test('Statistiques : victoires, solo, mois', () => {
+  const J = [{ id: 'a' }, { id: 'b' }], d = { id: 'skyjo', nom: 'Skyjo' }, x = (joueurs, g, totaux, date) => ({ p: { joueurs, date }, b: { d, gagnants: g, totaux, bas: true } });
+  const xs = [x(J, [J[0]], [10, 20], +new Date(2026, 11, 3)), x(J, J, [5, 5], +new Date(2026, 9, 30)), x([J[0]], [J[0]], [9], +new Date(2025, 11, 3))];
+  assert.deepEqual(St.parJoueur(xs).map(s => [s.joueur.id, s.parties, s.victoires]), [['a', 3, 2], ['b', 2, 1]]);
+  assert.deepEqual(St.parMois(xs, new Date(2026, 11, 22)).map(m => m.n), [0, 0, 0, 1, 0, 1]);
+  assert.match(St.barres([{ nom: 'x', v: -5, txt: '' }, { nom: 'y', v: 5, txt: '' }]), /margin-left:0%;width:50%.*margin-left:50%;width:50%/s);
 });

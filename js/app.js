@@ -1,5 +1,6 @@
 import { JEUX, CATEGORIES } from './jeux/index.js';
 import { creerPerso } from './jeux/perso.js';
+import * as St from './statistiques.js';
 import { S, charger, garder, remplacer, valide, nouvelId, sauvegardeOk } from './donnees.js';
 
 const app = document.getElementById('app');
@@ -33,6 +34,7 @@ function bilan(p) {
 const ensembles = id => [...(S.ensembles[id] ?? [])].sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
 const nomsEnsembles = p => jeu(p.jeu).params.filter(q => q.type === 'ensembles')
   .flatMap(q => (p.params[q.id] ?? []).map(x => ensembles(p.jeu).find(y => y.id === x.id)?.nom ?? x.nom)).join(', ');
+const terminees = () => visibles().map(p => ({ p, b: bilan(p) })).filter(x => x.b.finie && x.p.manches.length);
 const visibles = () => S.parties.filter(p => jeu(p.jeu)).sort((a, b) => b.date - a.date);
 
 // ---------- Navigation ----------
@@ -43,23 +45,62 @@ function theme(d) {
   for (const k of ['bg', 'ink', 'go', 'gotxt']) d ? st.setProperty('--' + k, d.theme[k]) : st.removeProperty('--' + k);
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).backgroundColor;
 }
+const trait = d => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ONGLETS = [
+  ['accueil', 'Jeux', '<rect x="4" y="6" width="10" height="14" rx="2"/><path d="M9 3h9a2 2 0 0 1 2 2v11"/>', ['jeu', 'fiche']],
+  ['joueurs', 'Joueurs', '<circle cx="9" cy="8" r="4"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 0 1 0 8M19 14c2 1 3 3 3 6"/>', []],
+  ['historique', 'Historique', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', []],
+  ['statistiques', 'Statistiques', '<path d="M5 20v-7M12 20V4M19 20v-11"/>', []],
+  ['parametres', 'Paramètres', '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/>', ['reglage']],
+];
+const onglets = e => `<nav class="onglets" aria-label="Onglets">${ONGLETS.map(([h, t, d, l]) => `<button data-a="aller" data-h="${h}"${h === e || l.includes(e) ? ' aria-current="page"' : ''}>${trait(d)}<span>${t}</span></button>`).join('')}</nav>`;
 function afficher(haut) {
-  const [ecran, id] = (location.hash.slice(1) || 'accueil').split(/-(.*)/);
-  const y = scrollY, vue = VUES[ecran] ?? VUES.accueil;
+  if (ui.reglage) garderReglages();
+  let [ecran, id] = (location.hash.slice(1) || 'accueil').split(/-(.*)/);
+  if (!Object.hasOwn(VUES, ecran)) ecran = 'accueil';
+  const y = scrollY, vue = VUES[ecran], barre = !['partie', 'saisie'].includes(ecran); // l'écran entier pour les scores
   const html = vue(id);
   if (html == null) { location.replace('#accueil'); return; }
-  app.innerHTML = (sauvegardeOk ? '' : '<p class="in err" role="alert">Le navigateur refuse d’enregistrer : tes scores seront perdus à la fermeture.</p>') + html;
+  app.innerHTML = (sauvegardeOk ? '' : '<p class="in err" role="alert">Le navigateur refuse d’enregistrer : tes scores seront perdus à la fermeture.</p>') + html + (barre ? onglets(ecran) : '');
+  app.classList.toggle('avec-onglets', barre);
   if (ecran === 'saisie') apercu();
   scrollTo(0, haut === true ? 0 : y);
 }
 const retour = (h, t) => `<button class="link" data-a="aller" data-h="${esc(h)}">‹ ${t}</button>`;
+
+// Réglages d'un jeu : les mêmes sur l'écran de lancement et dans l'onglet Paramètres.
+function preparer(d, reglage = false) {
+  if (ui.jeu === d.id) return;
+  const der = S.derniers[d.id] ?? {};
+  ui = { jeu: d.id, reglage,
+    params: Object.fromEntries(d.params.map(q => [q.id, q.type === 'ensembles' ? (der.params?.[q.id] ?? []).map(x => x.id).filter(x => ensembles(d.id).some(y => y.id === x)) : der.params?.[q.id] ?? q.defaut])),
+    choisis: (der.joueurs ?? []).filter(x => S.joueurs.some(j => j.id === x)).slice(0, d.max) };
+}
+// Renvoie [paramètres prêts à enregistrer, message d'erreur]
+function lireParams(d) {
+  const r = {};
+  for (const q of d.params) {
+    const v = ui.params[q.id];
+    if (q.type === 'nombre') {
+      r[q.id] = lire(v);
+      if (!Number.isInteger(r[q.id]) || r[q.id] < q.min) return [null, `« ${q.nom} » : indique un nombre entier d’au moins ${q.min}.`];
+    } else r[q.id] = q.type === 'ensembles' ? ensembles(d.id).filter(x => v.includes(x.id)).map(x => ({ ...x })) : v;
+  }
+  return [r, ''];
+}
+function garderReglages() {
+  const [params, e] = lireParams(jeu(ui.jeu));
+  if (params) { S.derniers[ui.jeu] = { ...S.derniers[ui.jeu], params }; garder(); }
+  return e;
+}
+const blocParams = d => d.params.length ? `<div class="panel">${d.params.map(q => champParam(q)).join('<div style="height:14px"></div>')}</div>` : '';
 
 // ---------- Écrans ----------
 const VUES = {
   accueil() {
     theme(null);
     const cours = visibles().filter(p => !bilan(p).finie);
-    return `<div class="home"><div class="in"><div class="top"><h1>GameBook</h1><nav><button data-a="aller" data-h="joueurs">Joueurs</button><button data-a="aller" data-h="historique">Historique</button></nav></div>
+    return `<div class="home"><div class="in"><div class="top"><h1>GameBook</h1></div>
     ${cours.length ? `<h2>Parties en cours</h2>${cours.map(ligne).join('')}<div style="height:14px"></div>` : ''}</div>
     ${CATEGORIES.map(([c, titre]) => { const l = jeux().filter(d => !d.cache && d.categorie === c).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')); const ouverte = S.ouvertes.includes(c);
       return l.length ? `<h2 class="cat"><button data-a="categorie" data-c="${c}" aria-expanded="${ouverte}"><span class="grow">${titre}<small>${ouverte ? '' : esc(l.map(d => d.nom).join(', '))}</small></span><svg viewBox="0 0 20 20" width="20" aria-hidden="true"><path d="M4 7l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></h2>` + (ouverte ? l : []).map(d => `<button class="game" data-a="aller" data-h="jeu-${esc(d.id)}" style="--bg:${d.theme.bg};--ink:${d.theme.ink}"><span class="grow"><b>${esc(d.nom)}</b><small>${esc(d.resume)}</small></span><span class="art" aria-hidden="true">${d.art.map(([t, b, c]) => `<i${typeof t === 'number' ? ' class="de"' : ''} style="background:${b};color:${c}">${Array.isArray(t) ? domino(t) : typeof t === 'number' ? de(t) : esc(t)}</i>`).join('')}</span></button>`).join('') : ''; }).join('')}
@@ -70,18 +111,14 @@ const VUES = {
   jeu(id) {
     const d = jeu(id); if (!d) return null;
     theme(d);
-    if (ui.jeu !== id) {
-      const der = S.derniers[id] ?? {};
-      ui = { jeu: id, params: Object.fromEntries(d.params.map(q => [q.id, q.type === 'ensembles' ? (der.params?.[q.id] ?? []).map(x => x.id).filter(x => ensembles(id).some(y => y.id === x)) : der.params?.[q.id] ?? q.defaut])),
-        choisis: (der.joueurs ?? []).filter(x => S.joueurs.some(j => j.id === x)).slice(0, d.max) };
-    }
+    preparer(d);
     const nb = d.min === d.max ? d.min : `${d.min} à ${d.max}`, complet = ui.choisis.length >= d.max;
     return `<div class="in">${retour('accueil', 'Accueil')}<h1>${esc(d.nom)}</h1><p>${esc(d.resume)}.</p>
     <div class="panel"><h2>Qui joue ? <span class="small">(${nb} joueurs)</span></h2><p class="small" role="status" style="margin-bottom:10px">${ui.choisis.length} choisi${ui.choisis.length > 1 ? 's' : ''} sur ${d.max}${complet ? ' : complet. Touche un joueur choisi pour le retirer.' : ''}</p>
     <div class="chips">${S.joueurs.map(j => { const k = ui.choisis.indexOf(j.id); return `<button data-a="choisir" data-id="${esc(j.id)}" aria-pressed="${k >= 0}"${complet && k < 0 ? ' disabled' : ''}>${pastille(j)}<span class="name">${esc(j.nom)}</span>${k >= 0 ? `<span>${k + 1}</span>` : ''}</button>`; }).join('')}</div>
     ${S.joueurs.length ? '<p class="help">Touche les joueurs dans l’ordre de la table.</p>' : ''}
     <form class="row" data-f="ajouter" style="margin-top:12px"><input id="nouveau" class="grow" maxlength="16" autocomplete="off" autocapitalize="words" placeholder="Nouveau joueur" aria-label="Nom du nouveau joueur"><button class="quiet">Ajouter</button></form></div>
-    ${d.params.length ? `<div class="panel">${d.params.map(q => champParam(q)).join('<div style="height:14px"></div>')}</div>` : ''}
+    ${blocParams(d)}
     <p id="err" class="err" role="alert"></p><button class="go" data-a="lancer">Commencer la partie</button>
     ${d.perso ? `<button class="quiet" style="width:100%" data-a="aller" data-h="fiche-${esc(id)}">Modifier ce jeu</button>` : ''}</div>`;
   },
@@ -118,10 +155,8 @@ const VUES = {
 
   joueurs() {
     theme(null);
-    const st = {};
-    for (const p of visibles()) { const b = bilan(p); if (!b.finie || !p.manches.length) continue;
-      for (const j of p.joueurs) { const s = st[j.id] ??= [0, 0]; s[0]++; if (b.gagnants.includes(j)) s[1]++; } }
-    return `<div class="in flat">${retour('accueil', 'Accueil')}<h1>Joueurs</h1>
+    const st = Object.fromEntries(St.parJoueur(terminees()).map(x => [x.joueur.id, [x.parties, x.victoires]]));
+    return `<div class="in flat"><h1>Joueurs</h1>
     <form class="row" data-f="ajouter" style="margin:14px 0"><input id="nouveau" class="grow" maxlength="16" autocomplete="off" autocapitalize="words" placeholder="Nom du joueur" aria-label="Nom du nouveau joueur"><button class="btn" style="background:var(--go);color:var(--gotxt)">Ajouter</button></form>
     <p id="err" class="err" role="alert"></p>
     ${S.joueurs.map(j => { const [n, v] = st[j.id] ?? [0, 0]; return `<div class="panel"><div class="row"><input type="color" data-i="couleur" data-id="${esc(j.id)}" value="${couleur(j.couleur)}" aria-label="Couleur de ${esc(j.nom)}"><input class="grow" data-i="nom" data-id="${esc(j.id)}" maxlength="16" value="${esc(j.nom)}" aria-label="Nom du joueur"></div>
@@ -131,11 +166,64 @@ const VUES = {
   historique() {
     theme(null);
     const l = visibles();
-    return `<div class="in flat">${retour('accueil', 'Accueil')}<h1>Historique</h1><div style="height:10px"></div>${l.map(ligne).join('') || '<p>Aucune partie pour l’instant.</p>'}
+    return `<div class="in flat"><h1>Historique</h1><div style="height:10px"></div>${l.map(ligne).join('') || '<p>Aucune partie pour l’instant.</p>'}</div>`;
+  },
+
+  statistiques() {
+    theme(null);
+    if (!ui.stats) ui = { stats: true, sj: '', sg: '' };
+    const tout = terminees(), titre = '<h1>Statistiques</h1>';
+    if (!tout.length) return `<div class="in flat">${titre}<p style="margin-top:14px">Les graphiques apparaîtront après ta première partie terminée.</p></div>`;
+    const joueurs = St.parJoueur(tout).map(x => profil(x.joueur)).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+    const lesJeux = St.parJeu(tout).map(x => x.jeu).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+    const { sj, sg } = ui, xs = tout.filter(x => (!sj || St.jouee(x, sj)) && (!sg || x.b.d.id === sg));
+    const choix = (id, nom, tous, l) => `<label class="grow"><span class="small">${nom}</span><select id="${id}" data-i="stat" data-k="${id}"><option value="">${tous}</option>${l.map(o => `<option value="${esc(o.id)}"${o.id === ui[id] ? ' selected' : ''}>${esc(o.nom)}</option>`).join('')}</select></label>`;
+    const filtres = `<div class="row" style="margin:12px 0 14px">${choix('sj', 'Joueur', 'Tous', joueurs)}${choix('sg', 'Jeu', 'Tous', lesJeux)}</div>`;
+    if (!xs.length) return `<div class="in flat">${titre}${filtres}<p>Aucune partie terminée avec ces choix.</p></div>`;
+    const bloc = (t, c, note = '') => `<div class="panel"><h2>${t}</h2>${c}${note ? `<p class="help">${note}</p>` : ''}</div>`;
+    const lj = St.parJoueur(xs), arr = v => f(Math.round(v * 10) / 10), nomJ = j => `<i class="part" style="background:${couleur(profil(j).couleur)}"></i>${esc(profil(j).nom)}`;
+    const tuile = (v, t) => `<div><b>${v}</b><span>${t}</span></div>`;
+    const moi = sj && lj.find(x => x.joueur.id === sj), aPlusieurs = moi ? xs.filter(x => x.p.joueurs.length > 1).length : 0;
+    const tuiles = [tuile(xs.length, xs.length > 1 ? 'parties terminées' : 'partie terminée'),
+      moi ? tuile(moi.victoires, moi.victoires > 1 ? 'victoires' : 'victoire') : tuile(lj.length, lj.length > 1 ? 'joueurs' : 'joueur'),
+      moi ? tuile(aPlusieurs ? Math.round(moi.victoires / aPlusieurs * 100) + ' %' : '–', 'de réussite') : sg ? tuile(xs.reduce((n, x) => n + (x.b.d.feuille ? 1 : x.p.manches.length), 0), 'manches') : tuile(lesJeux.length, lesJeux.length > 1 ? 'jeux' : 'jeu')].join('');
+    let h = '';
+    if (!sj) h += bloc('Victoires par joueur', St.barres(lj.map(x => ({ nom: nomJ(x.joueur), v: x.victoires, txt: `${x.victoires} sur ${x.parties}` }))), 'Victoires sur parties jouées. Une égalité compte pour chacun.');
+    if (!sg) h += bloc(sj ? 'Victoires par jeu' : 'Parties par jeu', St.barres(St.parJeu(xs, sj).map(x => ({ nom: esc(x.jeu.nom), v: sj ? x.victoires : x.parties, txt: sj ? `${x.victoires} sur ${x.parties}` : x.parties }))));
+    const cs = sg ? St.comparables(xs) : [];
+    if (cs.length) {
+      const bas = cs[0].b.bas, l = St.parJoueur(cs).filter(x => !sj || x.joueur.id === sj).map(x => ({ ...x, moy: St.moyenne(x.scores), rec: Math[bas ? 'min' : 'max'](...x.scores) }));
+      const note = cs.length < xs.length ? 'Seules les parties avec le même comptage que la dernière sont prises en compte.' : '';
+      if (sj && cs.length > 1) h += bloc('Évolution du score', St.courbe(cs.slice(0, 15).reverse().map(x => { const v = x.b.totaux[x.p.joueurs.findIndex(j => j.id === sj)]; return { v, txt: `${new Date(x.p.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} : ${f(v)} points` }; })), `Touche la courbe pour lire un score.${cs.length > 15 ? ' Les 15 dernières parties.' : ''}`);
+      if (!sj) h += bloc('Score moyen par partie', St.barres([...l].sort((a, b) => bas ? a.moy - b.moy : b.moy - a.moy).map(x => ({ nom: nomJ(x.joueur), v: x.moy, txt: arr(x.moy) }))), bas ? 'À ce jeu, le plus petit score est le meilleur.' : '');
+      h += bloc('Scores en détail', `<div class="scroll"><table><thead><tr><th>Joueur</th><th>Parties</th><th>Moyenne</th><th>Record</th></tr></thead><tbody>${l.map(x => `<tr><th scope="row">${nomJ(x.joueur)}</th><td>${x.parties}</td><td>${arr(x.moy)}</td><td>${f(x.rec)}</td></tr>`).join('')}</tbody></table></div>`, note);
+    }
+    h += bloc('Parties par mois', St.colonnes(St.parMois(xs)));
+    return `<div class="in flat">${titre}${filtres}<div class="tuiles">${tuiles}</div>${h}</div>`;
+  },
+
+  parametres() {
+    theme(null);
+    const l = jeux().filter(d => !d.cache && (d.params.length || d.perso));
+    const etat = d => { const p = { ...Object.fromEntries(d.params.map(q => [q.id, q.defaut])), ...S.derniers[d.id]?.params }, m = d.limite(p);
+      return d.params.some(q => q.id === 'limite') ? (m ? `Fin à ${m} ${d.mesure ?? 'point'}${m > 1 ? 's' : ''}` : 'Sans limite') : d.params.some(q => q.type === 'ensembles') ? ensembles(d.id).length ? `${ensembles(d.id).length} édition${ensembles(d.id).length > 1 ? 's' : ''} de cartes` : 'Éditions de cartes à ajouter' : d.id === 'tarot' ? (p.donnes ? `${p.donnes} donnes` : 'Sans limite') : `${d.params.length} réglages`; };
+    return `<div class="in flat"><h1>Paramètres</h1>${CATEGORIES.map(([c, t]) => { const x = l.filter(d => d.categorie === c).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+      return x.length ? `<h2 style="margin-top:18px">${t}</h2>` + x.map(d => `<button class="resume" data-a="aller" data-h="reglage-${esc(d.id)}"><span class="bar1" style="--bg:${d.theme.bg}"></span><span class="grow"><span class="name">${esc(d.nom)}</span><span class="small" style="display:block;font-weight:500">${etat(d)}</span></span><span aria-hidden="true">›</span></button>`).join('') : ''; }).join('')}
+    <button class="quiet" style="width:100%;margin-top:8px" data-a="aller" data-h="fiche-">Créer un jeu</button>
     <div class="panel" style="margin-top:20px"><h2>Sauvegarde</h2><p class="small">Tes données restent sur cet appareil. Exporte un fichier pour les garder ailleurs ou les copier sur un autre appareil.</p>
     <div class="row wrap" style="margin-top:12px"><button class="quiet grow" data-a="exporter">Exporter</button><button class="quiet grow" data-a="importer">Importer</button></div><input id="fichier" type="file" accept=".json,application/json" hidden>
     ${ui.import ? `<p class="err">Remplacer toutes les données de cet appareil par ce fichier (${ui.import.joueurs.length} joueurs, ${ui.import.parties.length} parties) ?</p><div class="row"><button class="go grow" style="margin:0" data-a="remplacer">Remplacer</button><button class="quiet grow" data-a="oublier">Annuler</button></div>` : ''}
     <p id="err" class="err" role="alert"></p></div></div>`;
+  },
+
+  // Réglages d'un jeu, enregistrés au fur et à mesure
+  reglage(id) {
+    const d = jeu(id); if (!d) return null;
+    theme(d); preparer(d, true);
+    return `<div class="in">${retour('parametres', 'Paramètres')}<h1>${esc(d.nom)}</h1><p>Enregistré automatiquement et proposé à chaque nouvelle partie. Les parties en cours gardent leurs réglages.</p>
+    ${blocParams(d)}<p id="err" class="err" role="alert"></p>
+    ${d.perso ? `<button class="quiet" style="width:100%;margin-bottom:10px" data-a="aller" data-h="fiche-${esc(id)}">Modifier ce jeu</button>` : ''}
+    <button class="quiet" style="width:100%" data-a="origine" data-sur="Rétablir les réglages d’origine">Rétablir les réglages d’origine</button></div>`;
   },
 
   // Créer ou modifier un jeu maison
@@ -271,17 +359,14 @@ const ACTIONS = {
     for (const q of jeu(ui.jeu).params) if (q.type === 'ensembles') ui.params[q.id] = ui.params[q.id].filter(x => x !== id);
     maj();
   },
+  origine() { const id = ui.jeu; if (S.derniers[id]) delete S.derniers[id].params; ui = {}; garder(); afficher(); },
   lancer() {
     const d = jeu(ui.jeu), n = ui.choisis.length;
     if (n < d.min || n > d.max) return erreur(`Il faut de ${d.min} à ${d.max} joueurs, tu en as choisi ${n}.`);
-    for (const q of d.params) if (q.type === 'nombre') {
-      const v = lire(ui.params[q.id]);
-      if (!Number.isInteger(v) || v < q.min) return erreur(`« ${q.nom} » : indique un nombre entier d’au moins ${q.min}.`);
-      ui.params[q.id] = v;
-    }
-    for (const q of d.params) if (q.type === 'ensembles') ui.params[q.id] = ensembles(d.id).filter(x => ui.params[q.id].includes(x.id)).map(x => ({ ...x }));
-    S.derniers[d.id] = { params: { ...ui.params }, joueurs: [...ui.choisis] };
-    const { params, choisis } = ui; ui = {};
+    const [params, e] = lireParams(d);
+    if (e) return erreur(e);
+    S.derniers[d.id] = { params, joueurs: [...ui.choisis] };
+    const { choisis } = ui; ui = {};
     demarrer(d, params, choisis.map(i => ({ ...S.joueurs.find(j => j.id === i) })));
   },
   rapide({ n }) { const p = courante(); p.manches.push({ gagne: Number(n) }); maj(); },
@@ -353,7 +438,8 @@ app.addEventListener('click', e => {
 });
 app.addEventListener('input', e => {
   const x = e.target, { i, id, k, q, c, n } = x.dataset;
-  if (i === 'param') ui.params[q] = x.value;
+  if (i === 'param') { ui.params[q] = x.value; if (ui.reglage) $('err').textContent = garderReglages(); }
+  else if (i === 'stat') { ui[k] = x.value; afficher(); }
   else if (i === 'fiche') ui[k] = x.value;
   else if (i === 'couleur' || i === 'nom') { const j = S.joueurs.find(y => y.id === id); if (x.value.trim()) { j[i] = x.value.trim(); garder(); } }
   else if (i === 'ensemble') { if (x.value.trim()) { S.ensembles[ui.jeu].find(y => y.id === id).nom = x.value.trim(); garder(); } }
@@ -365,6 +451,7 @@ app.addEventListener('change', async e => {
   try { const o = JSON.parse(await e.target.files[0].text()); if (!valide(o)) throw 0; ui = { import: o }; afficher(); }
   catch { erreur('Ce fichier n’est pas une sauvegarde GameBook.'); }
 });
+for (const t of ['pointerdown', 'pointermove']) app.addEventListener(t, e => { const c = e.target.closest?.('.courbe'); if (c) St.lireCourbe(c, e.clientX); });
 app.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.dataset.f === 'montant') {
