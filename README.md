@@ -1,6 +1,6 @@
 # GameBook
 
-Compteur de points pour jeux de société : Skyjo, Uno, Tarot, et les jeux que vous créez dans l'application.
+Compteur de points pour jeux de société : Skyjo, Uno, Tarot, Yams, et les jeux que vous créez dans l'application.
 Aucun compte ni serveur : les données restent dans le navigateur, et l'application fonctionne hors ligne une fois ouverte.
 
 ## Mise en ligne
@@ -30,6 +30,7 @@ Un jeu décrit :
 | `gagnant(params)` | `'bas'` ou `'haut'` |
 | `limite(params)` | Limite affichée en barre, ou 0 |
 | `finie(ctx, totaux, nbManches)` | Vrai quand la partie est terminée |
+| `feuille` | Facultatif : grille de cases à remplir au lieu de manches (voir `yams.js`) |
 | `marque`, `texte`, `donneur` | Facultatifs : annotation d'un score, résumé de manche, donneur affiché |
 
 `ctx` contient `n` (nombre de joueurs), `noms` et `params`.
@@ -38,4 +39,4 @@ Un jeu décrit :
 
 `node --test`
 
-Uno et Skyjo sont des marques de leurs propriétaires ; ce projet personnel n'y est pas affilié.
+Uno, Skyjo et Yahtzee sont des marques de leurs propriétaires ; ce projet personnel n'y est pas affilié.

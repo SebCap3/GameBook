@@ -68,3 +68,22 @@ th:first-child{text-align:left;padding-left:0}th button{padding:0 12px;min-heigh
 #log{min-height:1.45em;font-size:15px;color:var(--soft)}
 #apercu{display:flex;flex-wrap:wrap;gap:4px 16px;font-weight:700}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Feuille de score (Yams) */
+.art i.de{height:52px;top:36px;padding:3px}.art i.de:nth-child(2){top:16px}
+.art i.de:nth-child(1){transform:translateX(-34px) rotate(-14deg)}.art i.de:nth-child(3){transform:translateX(34px) rotate(12deg)}
+.grille{padding:10px}
+.grille table{border-collapse:separate;border-spacing:0}
+.grille th,.grille td{border-top:1px solid var(--line);padding:3px;text-align:center}
+.grille thead th{border:0;padding:6px 4px}.grille .tour{background:var(--ptxt);color:var(--panel);border-radius:10px}
+.grille th:first-child{position:sticky;left:0;background:var(--panel);text-align:left;font-size:15px;padding-right:8px;z-index:1}
+.grille td button{width:100%;min-width:52px;min-height:44px;padding:2px;background:var(--field);font-weight:500}
+.grille .plein{font-weight:800;background:light-dark(#c9ebfb,#1d5570)}.grille .barre{color:var(--soft)}
+.grille button:disabled{opacity:.35}
+.calc td,.calc th{font-size:15px;font-weight:700;height:38px}
+.total span{display:block;border-radius:10px;padding:8px 4px;font-size:20px;font-weight:800;color:#1e1a38}
+.voile{position:fixed;inset:0;background:#0008;z-index:5}
+.feuillet{position:fixed;left:0;right:0;bottom:0;margin:auto;max-width:680px;max-height:85vh;overflow:auto;z-index:6;background:var(--panel);color:var(--ptxt);border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.valeurs{display:grid;grid-template-columns:repeat(auto-fit,minmax(50px,1fr));gap:7px;margin:14px 0}
+.valeurs button{background:var(--field);min-height:50px;padding:2px;font-size:20px}.valeurs button[aria-pressed=true]{background:var(--ptxt);color:var(--panel)}
+.feuillet .quiet{padding:8px 6px}

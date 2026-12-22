@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import skyjo from '../js/jeux/skyjo.js';
 import uno from '../js/jeux/uno.js';
 import tarot, { valeur } from '../js/jeux/tarot.js';
+import yams, { cases } from '../js/jeux/yams.js';
 
 const sk = (pts, fini, double = true) => skyjo.points({ params: { double } }, { pts, fini });
 test('Skyjo : doublement', () => {
@@ -31,4 +32,19 @@ test('Tarot : contrats, primes et répartition', () => {
   assert.deepEqual(ta(3, {}), [132, -66, -66]);
   assert.deepEqual(ta(5, { appele: 2 }), [132, -66, 66, -66, -66]);
   assert.deepEqual(ta(5, { appele: 0 }), [264, -66, -66, -66, -66]);
+});
+test('Yams : bonus, Yams supplémentaires, fin de partie', () => {
+  const p = { somme: false, extra: true }, pt = (g, params = p) => yams.points({ params }, { g: [g] })[0];
+  const h = { n1: 3, n2: 6, n3: 9, n4: 12, n5: 15, n6: 18 };
+  assert.equal(pt(h), 98);                                   // 63 + 35
+  assert.equal(pt({ ...h, n6: 12 }), 57);
+  assert.equal(pt({ yams: 50, extra: 2 }), 250);
+  assert.equal(pt({ yams: 0, extra: 2 }), 0);                // case Yams barrée : pas de bonus
+  assert.equal(pt({ yams: 50, extra: 2 }, { extra: false }), 50);
+  const plein = Object.fromEntries(cases(p).map(c => [c.id, 0]));
+  const fin = g => yams.finie({ params: p }, [], 1, [{ g }]);
+  assert.equal(cases(p).length, 13);
+  assert.equal(fin([plein, plein]), true);
+  assert.equal(fin([plein, {}]), false);
+  assert.ok(cases({ somme: true }).find(c => c.id === 'full').valeurs.includes(47)); // 4 4 4 5 5 : 25 + 22
 });

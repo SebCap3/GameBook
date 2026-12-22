@@ -3,5 +3,6 @@
 import skyjo from './skyjo.js';
 import uno from './uno.js';
 import tarot from './tarot.js';
+import yams from './yams.js';
 
-export const JEUX = [skyjo, uno, tarot];
+export const JEUX = [skyjo, uno, tarot, yams];
