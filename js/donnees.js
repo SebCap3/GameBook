@@ -1,6 +1,6 @@
 // Toutes les données restent dans le navigateur (localStorage), sous une seule clé.
 const CLE = 'gamebook-v1';
-const vide = () => ({ joueurs: [], parties: [], perso: [], derniers: {} });
+const vide = () => ({ joueurs: [], parties: [], perso: [], derniers: {}, ensembles: {} });
 
 export const S = vide();
 export let sauvegardeOk = true;
@@ -12,7 +12,8 @@ export function valide(o) {
     o.parties.every(p => typeof p?.id === 'string' && Array.isArray(p.joueurs) && Array.isArray(p.manches) && p.params);
 }
 export function remplacer(o) {
-  Object.assign(S, vide(), { joueurs: o.joueurs, parties: o.parties, perso: o.perso, derniers: o.derniers ?? {} });
+  Object.assign(S, vide(), { joueurs: o.joueurs, parties: o.parties, perso: o.perso, derniers: o.derniers ?? {},
+    ensembles: Object.fromEntries(Object.entries(o.ensembles ?? {}).map(([k, l]) => [k, (Array.isArray(l) ? l : []).filter(x => typeof x?.id === 'string' && typeof x.nom === 'string')])) });
 }
 export function charger() {
   try { const o = JSON.parse(localStorage.getItem(CLE)); if (valide(o)) remplacer(o); } catch { sauvegardeOk = false; }

@@ -10,7 +10,7 @@ const fortune = g => g.faillite ? 0 : (g.argent ?? 0) + (g.terrains ?? 0) + (g.h
 const compte = g => g.argent != null && g.terrains != null && g.maisons != null;
 
 export default {
-  id: 'monopoly', nom: 'Monopoly', resume: 'Faillites et fortune finale', min: 2, max: 8, unite: 'partie',
+  id: 'monopoly', categorie: 'plateau', nom: 'Monopoly', resume: 'Faillites et fortune finale', min: 2, max: 8, unite: 'partie',
   theme: { bg: 'light-dark(#cfe9d4,#12291a)', ink: 'light-dark(#1e1a38,#e6f7ea)', go: 'light-dark(#1e1a38,#ffd23f)', gotxt: 'light-dark(#fff,#1e1a38)' },
   art: [['50', '#86d3f2', '#1e1a38'], ['100', '#fff', '#1e1a38'], ['500', '#f0b45c', '#1e1a38']],
   params: [],

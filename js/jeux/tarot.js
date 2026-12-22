@@ -16,7 +16,7 @@ export function valeur(r) {
 }
 
 export default {
-  id: 'tarot', nom: 'Tarot', resume: 'À 3, 4 ou 5 joueurs', min: 3, max: 5, unite: 'donne', donneur: true,
+  id: 'tarot', categorie: 'cartes', nom: 'Tarot', resume: 'À 3, 4 ou 5 joueurs', min: 3, max: 5, unite: 'donne', donneur: true,
   theme: { bg: 'light-dark(#0f5a45,#0a2a21)', ink: '#fff', go: '#f2c14e', gotxt: '#1e1a38' },
   art: [['♥', '#fff', '#c3241c'], ['21', '#2f3fa8', '#fff'], ['♠', '#fff', '#1e1a38']],
   params: [{ id: 'donnes', nom: 'Nombre de donnes (0 = sans limite)', type: 'nombre', defaut: 0, min: 0 }],

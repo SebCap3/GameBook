@@ -2,7 +2,7 @@
 const C = ['#1f5fbf', '#fff'], V = ['#ffd23f', '#1e1a38'], J = ['#1e1a38', '#fff'];
 
 export default {
-  id: 'uno', nom: 'Uno', resume: 'Vide ta main avant les autres', min: 2, max: 10, unite: 'manche',
+  id: 'uno', categorie: 'cartes', nom: 'Uno', resume: 'Vide ta main avant les autres', min: 2, max: 10, unite: 'manche',
   theme: { bg: 'light-dark(#c3241c,#3b0f0f)', ink: '#fff', go: '#ffd23f', gotxt: '#1e1a38' },
   art: [['7', '#1f5fbf', '#fff'], ['+2', '#ffd23f', '#1e1a38'], ['4', '#2f8f46', '#fff']],
   params: [

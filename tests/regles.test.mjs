@@ -8,7 +8,7 @@ import yams, { cases } from '../js/jeux/yams.js';
 import ttt from '../js/jeux/tic-tac-toe.js';
 import monopoly from '../js/jeux/monopoly.js';
 import trivial from '../js/jeux/trivial-pursuit.js';
-import { JEUX } from '../js/jeux/index.js';
+import { JEUX, CATEGORIES } from '../js/jeux/index.js';
 import { readFileSync, readdirSync } from 'node:fs';
 
 const sk = (pts, fini, double = true) => skyjo.points({ params: { double } }, { pts, fini });
@@ -81,4 +81,7 @@ test('Hors ligne : tous les fichiers sont dans sw.js, identifiants uniques', () 
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   for (const x of readdirSync(new URL('../js/jeux/', import.meta.url))) assert.ok(sw.includes(`'js/jeux/${x}'`), x);
   assert.equal(new Set(JEUX.map(j => j.id)).size, JEUX.length);
+});
+test('Chaque jeu a une rubrique connue', () => {
+  for (const j of JEUX) assert.ok(CATEGORIES.some(([c]) => c === j.categorie), j.id);
 });

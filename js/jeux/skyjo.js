@@ -5,7 +5,7 @@ const double = ({ params }, r) => params.double && r.fini != null && r.pts[r.fin
   r.pts.some((v, i) => i !== r.fini && v != null && v <= r.pts[r.fini]);
 
 export default {
-  id: 'skyjo', nom: 'Skyjo', resume: 'Le plus petit total gagne', min: 2, max: 8, unite: 'manche',
+  id: 'skyjo', categorie: 'cartes', nom: 'Skyjo', resume: 'Le plus petit total gagne', min: 2, max: 8, unite: 'manche',
   theme: { bg: 'light-dark(#ffd23f,#2c240c)', ink: 'light-dark(#1e1a38,#fff3c9)', go: '#d4342c', gotxt: '#fff' },
   art: [['−2', ...teinte(-2)], ['7', ...teinte(7)], ['12', ...teinte(12)]],
   params: [

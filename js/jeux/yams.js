@@ -21,7 +21,7 @@ const extra = (g, params) => params.extra && g.yams > 0 ? (g.extra ?? 0) : 0;
 const remplies = (g, params) => cases(params).filter(c => g[c.id] != null).length;
 
 export default {
-  id: 'yams', nom: 'Yams', resume: 'Aussi appelé Yahtzee', min: 1, max: 8, unite: 'tour',
+  id: 'yams', categorie: 'des', nom: 'Yams', resume: 'Aussi appelé Yahtzee', min: 1, max: 8, unite: 'tour',
   theme: { bg: 'light-dark(#8fd3f5,#0c2b3b)', ink: 'light-dark(#1e1a38,#e3f5ff)', go: 'light-dark(#1e1a38,#ffd23f)', gotxt: 'light-dark(#fff,#1e1a38)' },
   art: [[3, '#d4342c', '#fff'], [5, '#fff', '#1e1a38'], [6, '#1e1a38', '#fff']],
   params: [

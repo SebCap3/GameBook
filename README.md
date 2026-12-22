@@ -25,8 +25,9 @@ Un jeu décrit :
 | Propriété | Rôle |
 |---|---|
 | `id`, `nom`, `resume`, `min`, `max`, `unite` | Identité et nombre de joueurs. Ne plus changer `id` ensuite. |
+| `categorie` | Rubrique de l'accueil, parmi `CATEGORIES` dans `js/jeux/index.js` |
 | `theme`, `art` | Couleurs de l'écran et les trois cartes de l'accueil |
-| `params` | Réglages avant la partie : `nombre`, `ouinon` ou `choix` |
+| `params` | Réglages avant la partie : `nombre`, `ouinon`, `choix` ou `ensembles` (liste définie par l'utilisateur, choix multiple) |
 | `champs(ctx, manche)` | Ce qu'on saisit : `joueur`, `points`, `choix` ou `nombre` |
 | `points(ctx, manche)` | Points de chaque joueur pour la manche |
 | `gagnant(params)` | `'bas'` ou `'haut'` |

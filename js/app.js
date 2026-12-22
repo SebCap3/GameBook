@@ -1,4 +1,4 @@
-import { JEUX } from './jeux/index.js';
+import { JEUX, CATEGORIES } from './jeux/index.js';
 import { creerPerso } from './jeux/perso.js';
 import { S, charger, garder, remplacer, valide, nouvelId, sauvegardeOk } from './donnees.js';
 
@@ -29,6 +29,10 @@ function bilan(p) {
     tour: d.feuille ? d.feuille.remplies && Math.min(...p.manches[0].g.map(g => d.feuille.remplies(g, p.params))) + 1 : p.manches.length + 1,
     finie: !!p.close || d.finie(ctx, totaux, p.manches.length, p.manches) };
 }
+// Séries définies par l'utilisateur pour un jeu (éditions de cartes du Trivial Pursuit)
+const ensembles = id => [...(S.ensembles[id] ?? [])].sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+const nomsEnsembles = p => jeu(p.jeu).params.filter(q => q.type === 'ensembles')
+  .flatMap(q => (p.params[q.id] ?? []).map(x => ensembles(p.jeu).find(y => y.id === x.id)?.nom ?? x.nom)).join(', ');
 const visibles = () => S.parties.filter(p => jeu(p.jeu)).sort((a, b) => b.date - a.date);
 
 // ---------- Navigation ----------
@@ -56,8 +60,8 @@ const VUES = {
     theme(null);
     const cours = visibles().filter(p => !bilan(p).finie);
     return `<div class="home"><div class="in"><div class="top"><h1>GameBook</h1><nav><button data-a="aller" data-h="joueurs">Joueurs</button><button data-a="aller" data-h="historique">Historique</button></nav></div>
-    ${cours.length ? `<h2>Parties en cours</h2>${cours.map(ligne).join('')}<div style="height:14px"></div>` : ''}<h2>Choisir un jeu</h2></div>
-    ${jeux().filter(d => !d.cache).map(d => `<button class="game" data-a="aller" data-h="jeu-${esc(d.id)}" style="--bg:${d.theme.bg};--ink:${d.theme.ink}"><span class="grow"><b>${esc(d.nom)}</b><small>${esc(d.resume)}</small></span><span class="art" aria-hidden="true">${d.art.map(([t, b, c]) => `<i${typeof t === 'number' ? ' class="de"' : ''} style="background:${b};color:${c}">${typeof t === 'number' ? de(t) : esc(t)}</i>`).join('')}</span></button>`).join('')}
+    ${cours.length ? `<h2>Parties en cours</h2>${cours.map(ligne).join('')}<div style="height:14px"></div>` : ''}</div>
+    ${CATEGORIES.map(([c, titre]) => { const l = jeux().filter(d => !d.cache && d.categorie === c).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')); return l.length ? `<h2 class="cat">${titre}</h2>` + l.map(d => `<button class="game" data-a="aller" data-h="jeu-${esc(d.id)}" style="--bg:${d.theme.bg};--ink:${d.theme.ink}"><span class="grow"><b>${esc(d.nom)}</b><small>${esc(d.resume)}</small></span><span class="art" aria-hidden="true">${d.art.map(([t, b, c]) => `<i${typeof t === 'number' ? ' class="de"' : ''} style="background:${b};color:${c}">${typeof t === 'number' ? de(t) : esc(t)}</i>`).join('')}</span></button>`).join('') : ''; }).join('')}
     <div class="in" style="padding-top:16px"><button class="go" data-a="aller" data-h="fiche-">Créer un jeu</button></div></div>`;
   },
 
@@ -67,7 +71,7 @@ const VUES = {
     theme(d);
     if (ui.jeu !== id) {
       const der = S.derniers[id] ?? {};
-      ui = { jeu: id, params: Object.fromEntries(d.params.map(q => [q.id, der.params?.[q.id] ?? q.defaut])),
+      ui = { jeu: id, params: Object.fromEntries(d.params.map(q => [q.id, q.type === 'ensembles' ? (der.params?.[q.id] ?? []).map(x => x.id).filter(x => ensembles(id).some(y => y.id === x)) : der.params?.[q.id] ?? q.defaut])),
         choisis: (der.joueurs ?? []).filter(x => S.joueurs.some(j => j.id === x)).slice(0, d.max) };
     }
     const nb = d.min === d.max ? d.min : `${d.min} à ${d.max}`, complet = ui.choisis.length >= d.max;
@@ -137,9 +141,10 @@ const VUES = {
   fiche(id) {
     const x = id ? S.perso.find(q => q.id === id) : null; if (id && !x) return null;
     theme(null);
-    if (ui.fiche !== (id || 'nouveau')) ui = { fiche: id || 'nouveau', nom: x?.nom ?? '', gagnant: x?.gagnant ?? 'haut', limite: x?.limite ?? 0 };
+    if (ui.fiche !== (id || 'nouveau')) ui = { fiche: id || 'nouveau', nom: x?.nom ?? '', gagnant: x?.gagnant ?? 'haut', limite: x?.limite ?? 0, categorie: x?.categorie ?? 'autres' };
     return `<div class="in flat">${retour(id ? 'jeu-' + id : 'accueil', 'Retour')}<h1>${id ? 'Modifier le jeu' : 'Créer un jeu'}</h1><p>Pour tout jeu où l’on ajoute des points à chaque manche.</p>
     <div class="panel"><label for="fnom"><strong>Nom du jeu</strong></label><input id="fnom" data-i="fiche" data-k="nom" maxlength="24" autocomplete="off" style="margin-top:8px" value="${esc(ui.nom)}"></div>
+    <div class="panel"><label for="fcat"><strong>Rubrique de l’accueil</strong></label><select id="fcat" data-i="fiche" data-k="categorie" style="margin-top:8px">${CATEGORIES.map(([c, t]) => `<option value="${c}"${c === ui.categorie ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
     <div class="panel"><fieldset><legend>Qui gagne ?</legend><div class="chips">${[['haut', 'Le plus grand total'], ['bas', 'Le plus petit total']].map(([v, t]) => `<button data-a="fgagnant" data-v="${v}" aria-pressed="${ui.gagnant === v}">${t}</button>`).join('')}</div></fieldset></div>
     <div class="panel row"><label class="grow" for="flim">Fin de partie à (points, 0 = sans limite)</label><input id="flim" class="num" data-i="fiche" data-k="limite" inputmode="numeric" value="${esc(ui.limite)}"></div>
     <p id="err" class="err" role="alert"></p><button class="go" data-a="garderFiche">Enregistrer</button>${id ? confirmer('supprimerJeu', 'Supprimer ce jeu') : ''}</div>`;
@@ -167,7 +172,7 @@ function vueFeuille(p) {
     ${c.nombre ? `<form class="row" data-f="montant" style="margin:14px 0"><input id="montant" class="grow" inputmode="numeric" autocomplete="off" aria-label="${esc(c.nom)}" value="${v ?? ''}"><button class="btn" style="background:var(--go);color:var(--gotxt)">Valider</button></form><p id="err" class="err" role="alert"></p>` : `<div class="valeurs">${c.valeurs.map(bt).join('')}</div>`}
     <div class="row">${c.facultatif || c.nombre ? '' : '<button class="quiet grow" data-a="remplir" data-v="0">Barrer (0)</button>'}${v != null ? '<button class="quiet grow" data-a="remplir" data-v="">Vider</button>' : ''}<button class="quiet grow" data-a="fermerCase">Annuler</button></div></div>`;
   }
-  return `<div class="in">${retour('accueil', 'Accueil')}<h1>${esc(titre)}</h1><p>${b.finie || faites ? esc(d.nom) + ' · ' : ''}${b.finie ? 'partie terminée' : !faites ? esc(F.consigne) : `tour ${b.tour} sur ${F.total}`}</p>
+  return `<div class="in">${retour('accueil', 'Accueil')}<h1>${esc(titre)}</h1><p>${b.finie || faites ? esc(d.nom) + ' · ' : ''}${b.finie ? 'partie terminée' : !faites ? esc(F.consigne) : `tour ${b.tour} sur ${F.total}`}</p>${nomsEnsembles(p) ? `<p><strong>Cartes :</strong> ${esc(nomsEnsembles(p))}</p>` : ''}
   ${b.finie ? '<button class="go" data-a="rejouer">Rejouer avec les mêmes joueurs</button>' : ''}
   <div class="panel grille"><div class="scroll"><table><thead><tr><th></th>${ctx.noms.map((x, i) => `<th scope="col"${i === tour ? ' class="tour"' : ''}>${esc(x)}</th>`).join('')}</tr></thead><tbody>${lignes}
   <tr class="total"><th scope="row">Total</th>${totaux.map((t, i) => `<td><span style="background:${couleur(profil(p.joueurs[i]).couleur)}">${f(t)}${faites || !F.total ? '' : '/' + F.total}</span></td>`).join('')}</tr></tbody></table></div></div>
@@ -176,7 +181,7 @@ function vueFeuille(p) {
 
 function ligne(p) {
   const b = bilan(p), n = p.manches.length, noms = b.gagnants.map(j => profil(j).nom).join(', ');
-  return `<button class="resume" data-a="aller" data-h="partie-${esc(p.id)}"><span class="bar1" style="--bg:${b.d.theme.bg}"></span><span class="grow"><span class="name">${esc(b.d.nom)} · ${b.finie && n ? esc(noms) + (b.gagnants.length > 1 ? ' à égalité' : ' gagne') : b.tour ? b.d.unite + ' ' + b.tour : 'en cours'}</span><span class="small name" style="display:block;font-weight:500">${esc(b.ctx.noms.join(', '))}<br>${date(p.date)}</span></span><span aria-hidden="true">›</span></button>`;
+  return `<button class="resume" data-a="aller" data-h="partie-${esc(p.id)}"><span class="bar1" style="--bg:${b.d.theme.bg}"></span><span class="grow"><span class="name">${esc(b.d.nom)} · ${b.finie && n ? esc(noms) + (b.gagnants.length > 1 ? ' à égalité' : ' gagne') : b.tour ? b.d.unite + ' ' + b.tour : 'en cours'}</span><span class="small name" style="display:block;font-weight:500">${esc(b.ctx.noms.join(', '))}<br>${nomsEnsembles(p) ? 'Cartes : ' + esc(nomsEnsembles(p)) + '<br>' : ''}${date(p.date)}</span></span><span aria-hidden="true">›</span></button>`;
 }
 // Bouton à deux temps : le premier appui demande confirmation.
 const confirmer = (a, t, id = '') => `<button class="quiet${id ? '' : ' grow'}" data-a="${a}" data-sur="${t}" data-id="${esc(id)}">${t}</button>`;
@@ -184,6 +189,15 @@ const confirmer = (a, t, id = '') => `<button class="quiet${id ? '' : ' grow'}" 
 function champParam(q) {
   const v = ui.params[q.id];
   if (q.type === 'nombre') return `<div class="row"><label class="grow" for="p-${q.id}">${esc(q.nom)}</label><input id="p-${q.id}" class="num" data-i="param" data-q="${q.id}" inputmode="numeric" value="${esc(v)}"></div>`;
+  if (q.type === 'ensembles') {
+    const l = ensembles(ui.jeu);
+    return `<fieldset><legend>${esc(q.nom)}</legend>${ui.gerer
+      ? l.map(x => `<div class="row"><input class="grow" data-i="ensemble" data-id="${esc(x.id)}" maxlength="40" value="${esc(x.nom)}" aria-label="Nom de l’édition">${confirmer('supprimerEnsemble', 'Supprimer', x.id)}</div>`).join('')
+      : `<div class="chips">${l.map(x => `<button data-a="ensemble" data-q="${q.id}" data-id="${esc(x.id)}" aria-pressed="${v.includes(x.id)}"><span class="name">${v.includes(x.id) ? '✓ ' : ''}${esc(x.nom)}</span></button>`).join('')}</div>
+      <p class="help">${l.length ? 'Touche une ou plusieurs éditions. Ce choix est facultatif.' : 'Ajoute les éditions que tu possèdes. Tu pourras ensuite en choisir une ou plusieurs à chaque partie.'}</p>`}
+    <form class="row" data-f="ensemble" data-q="${q.id}" style="margin-top:12px"><input id="nouvelEnsemble" class="grow" maxlength="40" autocomplete="off" placeholder="${esc(q.exemple)}" aria-label="Nom de la nouvelle édition"><button class="quiet">Ajouter</button></form>
+    ${l.length || ui.gerer ? `<button class="quiet" style="width:100%;margin-top:10px" data-a="gerer">${ui.gerer ? 'Terminé' : 'Renommer ou supprimer'}</button>` : ''}</fieldset>`;
+  }
   const opts = q.type === 'ouinon' ? [[true, 'Oui'], [false, 'Non']] : q.options;
   return `<fieldset><legend>${esc(q.nom)}</legend><div class="chips">${opts.map(([o, t], i) => `<button data-a="param" data-q="${q.id}" data-n="${i}" aria-pressed="${o === v}">${esc(t)}</button>`).join('')}</div></fieldset>`;
 }
@@ -246,6 +260,13 @@ const ACTIONS = {
   aller: b => aller(b.h),
   choisir({ id }) { const k = ui.choisis.indexOf(id); if (k >= 0) ui.choisis.splice(k, 1); else if (ui.choisis.length < jeu(ui.jeu).max) ui.choisis.push(id); afficher(); },
   param({ q, n }) { const x = jeu(ui.jeu).params.find(y => y.id === q); ui.params[q] = x.type === 'ouinon' ? n === '0' : x.options[n][0]; afficher(); },
+  ensemble({ q, id }) { const l = ui.params[q], k = l.indexOf(id); k < 0 ? l.push(id) : l.splice(k, 1); afficher(); },
+  gerer() { ui.gerer = !ui.gerer; afficher(); },
+  supprimerEnsemble({ id }) { // les parties déjà jouées gardent le nom
+    S.ensembles[ui.jeu] = S.ensembles[ui.jeu].filter(x => x.id !== id);
+    for (const q of jeu(ui.jeu).params) if (q.type === 'ensembles') ui.params[q.id] = ui.params[q.id].filter(x => x !== id);
+    maj();
+  },
   lancer() {
     const d = jeu(ui.jeu), n = ui.choisis.length;
     if (n < d.min || n > d.max) return erreur(`Il faut de ${d.min} à ${d.max} joueurs, tu en as choisi ${n}.`);
@@ -254,6 +275,7 @@ const ACTIONS = {
       if (!Number.isInteger(v) || v < q.min) return erreur(`« ${q.nom} » : indique un nombre entier d’au moins ${q.min}.`);
       ui.params[q.id] = v;
     }
+    for (const q of d.params) if (q.type === 'ensembles') ui.params[q.id] = ensembles(d.id).filter(x => ui.params[q.id].includes(x.id)).map(x => ({ ...x }));
     S.derniers[d.id] = { params: { ...ui.params }, joueurs: [...ui.choisis] };
     const { params, choisis } = ui; ui = {};
     demarrer(d, params, choisis.map(i => ({ ...S.joueurs.find(j => j.id === i) })));
@@ -298,7 +320,7 @@ const ACTIONS = {
     let x = S.perso.find(q => q.id === ui.fiche);
     if (!x) S.perso.push(x = { id: 'perso-' + nouvelId() });
     // Changer le sens du gagnant vaut aussi pour les parties déjà jouées à ce jeu.
-    Object.assign(x, { nom, gagnant: ui.gagnant, limite: l });
+    Object.assign(x, { nom, gagnant: ui.gagnant, limite: l, categorie: ui.categorie });
     if (S.derniers[x.id]) S.derniers[x.id].params = { limite: l };
     ui = {}; garder(); aller('jeu-' + x.id);
   },
@@ -330,6 +352,7 @@ app.addEventListener('input', e => {
   if (i === 'param') ui.params[q] = x.value;
   else if (i === 'fiche') ui[k] = x.value;
   else if (i === 'couleur' || i === 'nom') { const j = S.joueurs.find(y => y.id === id); if (x.value.trim()) { j[i] = x.value.trim(); garder(); } }
+  else if (i === 'ensemble') { if (x.value.trim()) { S.ensembles[ui.jeu].find(y => y.id === id).nom = x.value.trim(); garder(); } }
   else if (i === 'nombre') { courante().brouillon.r[c] = lire(x.value); garder(); apercu(); }
   else if (i === 'points') { const b = courante().brouillon; b.r[c][n] = lire(x.value); b.log[n] = []; const l = $('log'); if (l) l.textContent = ''; garder(); apercu(); }
 });
@@ -343,6 +366,13 @@ app.addEventListener('submit', e => {
   if (e.target.dataset.f === 'montant') {
     const v = lire($('montant').value);
     return Number.isInteger(v) && v >= 0 ? ACTIONS.remplir({ v }) : erreur('Indique un nombre entier, 0 ou plus.');
+  }
+  if (e.target.dataset.f === 'ensemble') {
+    const nom = $('nouvelEnsemble').value.trim(), l = S.ensembles[ui.jeu] ??= []; if (!nom) return;
+    if (l.some(x => x.nom.toLowerCase() === nom.toLowerCase())) return erreur(`« ${nom} » est déjà dans la liste.`);
+    const x = { id: nouvelId(), nom };
+    l.push(x); ui.params[e.target.dataset.q].push(x.id); maj(); $('nouvelEnsemble').focus();
+    return;
   }
   const nom = $('nouveau').value.trim(); if (!nom) return;
   if (S.joueurs.some(j => j.nom.toLowerCase() === nom.toLowerCase())) return erreur(`${nom} est déjà dans la liste.`);
