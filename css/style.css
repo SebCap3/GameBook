@@ -91,4 +91,7 @@ th:first-child{text-align:left;padding-left:0}th button{padding:0 12px;min-heigh
 .part{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:7px;vertical-align:-2px}
 .rapide{display:flex;flex-wrap:wrap;gap:8px}.rapide button{flex:1 1 40%;min-height:60px;font-size:19px;background:var(--field);overflow-wrap:anywhere}
 .chips button:disabled{opacity:.4;cursor:default}
-.cat{padding:0 16px;margin:22px 0 8px}.in+.cat{margin-top:0}
+.cat{margin:0 16px 8px}.game+.cat{margin-top:12px}
+.cat button{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;text-align:left;font-size:20px;line-height:1.2;background:var(--field);color:var(--ink);border-radius:16px;padding:10px 16px}
+.cat small{display:block;font-size:15px;font-weight:500;color:var(--soft);margin-top:3px}.cat small:empty{display:none}
+.cat svg{flex:none}.cat [aria-expanded=true] svg{transform:rotate(180deg)}

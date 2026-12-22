@@ -61,7 +61,8 @@ const VUES = {
     const cours = visibles().filter(p => !bilan(p).finie);
     return `<div class="home"><div class="in"><div class="top"><h1>GameBook</h1><nav><button data-a="aller" data-h="joueurs">Joueurs</button><button data-a="aller" data-h="historique">Historique</button></nav></div>
     ${cours.length ? `<h2>Parties en cours</h2>${cours.map(ligne).join('')}<div style="height:14px"></div>` : ''}</div>
-    ${CATEGORIES.map(([c, titre]) => { const l = jeux().filter(d => !d.cache && d.categorie === c).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')); return l.length ? `<h2 class="cat">${titre}</h2>` + l.map(d => `<button class="game" data-a="aller" data-h="jeu-${esc(d.id)}" style="--bg:${d.theme.bg};--ink:${d.theme.ink}"><span class="grow"><b>${esc(d.nom)}</b><small>${esc(d.resume)}</small></span><span class="art" aria-hidden="true">${d.art.map(([t, b, c]) => `<i${typeof t === 'number' ? ' class="de"' : ''} style="background:${b};color:${c}">${Array.isArray(t) ? domino(t) : typeof t === 'number' ? de(t) : esc(t)}</i>`).join('')}</span></button>`).join('') : ''; }).join('')}
+    ${CATEGORIES.map(([c, titre]) => { const l = jeux().filter(d => !d.cache && d.categorie === c).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')); const ouverte = S.ouvertes.includes(c);
+      return l.length ? `<h2 class="cat"><button data-a="categorie" data-c="${c}" aria-expanded="${ouverte}"><span class="grow">${titre}<small>${ouverte ? '' : esc(l.map(d => d.nom).join(', '))}</small></span><svg viewBox="0 0 20 20" width="20" aria-hidden="true"><path d="M4 7l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></h2>` + (ouverte ? l : []).map(d => `<button class="game" data-a="aller" data-h="jeu-${esc(d.id)}" style="--bg:${d.theme.bg};--ink:${d.theme.ink}"><span class="grow"><b>${esc(d.nom)}</b><small>${esc(d.resume)}</small></span><span class="art" aria-hidden="true">${d.art.map(([t, b, c]) => `<i${typeof t === 'number' ? ' class="de"' : ''} style="background:${b};color:${c}">${Array.isArray(t) ? domino(t) : typeof t === 'number' ? de(t) : esc(t)}</i>`).join('')}</span></button>`).join('') : ''; }).join('')}
     <div class="in" style="padding-top:16px"><button class="go" data-a="aller" data-h="fiche-">Créer un jeu</button></div></div>`;
   },
 
@@ -260,6 +261,7 @@ const maj = () => { garder(); afficher(); };
 // ---------- Actions ----------
 const ACTIONS = {
   aller: b => aller(b.h),
+  categorie({ c }) { S.ouvertes = S.ouvertes.includes(c) ? S.ouvertes.filter(x => x !== c) : [...S.ouvertes, c]; maj(); app.querySelector(`.cat [data-c="${c}"]`).focus({ preventScroll: true }); },
   choisir({ id }) { const k = ui.choisis.indexOf(id); if (k >= 0) ui.choisis.splice(k, 1); else if (ui.choisis.length < jeu(ui.jeu).max) ui.choisis.push(id); afficher(); },
   param({ q, n }) { const x = jeu(ui.jeu).params.find(y => y.id === q); ui.params[q] = x.type === 'ouinon' ? n === '0' : x.options[n][0]; afficher(); },
   ensemble({ q, id }) { const l = ui.params[q], k = l.indexOf(id); k < 0 ? l.push(id) : l.splice(k, 1); afficher(); },
